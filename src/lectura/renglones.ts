@@ -9,7 +9,7 @@ export type Medidor = (texto: string, esAcorde: boolean) => number;
 
 export type Parte =
   | { tipo: 'texto'; texto: string }
-  | { tipo: 'acorde'; texto: string; esNota: boolean }
+  | { tipo: 'acorde'; texto: string; esNota: boolean; propuesto: boolean }
   /** Lugar extra para que un acorde largo no se pegue al siguiente. */
   | { tipo: 'relleno'; ancho: number };
 
@@ -51,7 +51,7 @@ export function partirVerso(texto: string, originales: Marca[], formato: Formato
   const { letra, marcas } = compactar(texto, originales);
   const acordes = marcas.map((m) => {
     const nombre = convertirAcorde(m.texto, formato);
-    return { col: m.col, nombre, esNota: !leerAcorde(m.texto), ancho: medir(nombre, true) };
+    return { col: m.col, nombre, esNota: !leerAcorde(m.texto), propuesto: !!m.propuesto, ancho: medir(nombre, true) };
   });
 
   // Dónde hace falta lugar extra. Si se puede, al final de una palabra: ensanchar un espacio molesta menos
@@ -113,7 +113,8 @@ export function partirVerso(texto: string, originales: Marca[], formato: Formato
       desde = corte;
       if (corte > g.desde && antesDe.has(corte)) partes.push({ tipo: 'relleno', ancho: antesDe.get(corte)! });
       for (; corte < g.hasta && acordes[n]?.col === corte; n++) {
-        partes.push({ tipo: 'acorde', texto: acordes[n]!.nombre, esNota: acordes[n]!.esNota });
+        const { nombre, esNota, propuesto } = acordes[n]!;
+        partes.push({ tipo: 'acorde', texto: nombre, esNota, propuesto });
         if (trasAcorde.has(n)) partes.push({ tipo: 'relleno', ancho: trasAcorde.get(n)! });
       }
     }

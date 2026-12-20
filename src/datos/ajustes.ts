@@ -112,6 +112,8 @@ export interface Vista {
   /** Tamaño elegido a mano, o null para "Ajustar a pantalla". */
   tam: number | null;
   tabsPlegadas: boolean;
+  /** Ocultar los acordes propuestos para las partes que no los traían. */
+  sinPropuestos?: boolean;
 }
 
 export const verVista = (id: string): Vista =>
@@ -119,7 +121,7 @@ export const verVista = (id: string): Vista =>
 
 export function guardarVista(id: string, vista: Vista): void {
   const todas = leerGuardado<Record<string, Vista>>('vistas', {});
-  if (vista.tam === null && !vista.tabsPlegadas) delete todas[id];
+  if (vista.tam === null && !vista.tabsPlegadas && !vista.sinPropuestos) delete todas[id];
   else todas[id] = vista;
   dejarGuardado('vistas', todas);
 }

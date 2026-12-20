@@ -21,7 +21,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 
 1. Buscador, botones a los sitios, "Pegar y tocar", formato de acordes, Compartir de Android, guardado en el dispositivo, lectura compacta y respaldo simple (adelantado de la 5). Publicar e instalar en Android.
 2. Ingreso con Google y sincronización entre celular, tablet y PC, pasando lo ya guardado sin perder nada. Carga en tanda.
-3. Acordes en toda la letra y editor de acordes. Resumir estribillos repetidos.
+3. Editor de acordes tocando la sílaba (los acordes propuestos ya están: se adelantaron a la etapa 1). Resumir estribillos repetidos.
 4. Tono, cejilla, diagramas y scroll automático.
 5. Listas en vivo, versiones y respaldo completo.
 6. Pulido final en celular y tablet.
@@ -59,7 +59,9 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 ## Acordes en toda la letra (etapa 3)
 
 - Si una estrofa o estribillo no tiene acordes y otra sección similar sí, proponer copiarlos verso por verso. En el camino rápido, mostrarlos ya puestos con un estilo distinto y poder ocultarlos con un toque.
-- Agregar, mover o borrar un acorde tocando la sílaba.
+- Ya hecho: los propuestos se calculan al abrir la canción y **nunca se guardan en la letra**; se ven en celeste y subrayados. Se ocultan desde el encabezado o la barra, y se recuerda por canción y por dispositivo. En "Editar" se pueden sumar a la letra para corregirlos.
+- Cómo se elige la parte parecida: primero el mismo texto, después el mismo nombre de sección, después el largo en sílabas. Un puente o un estribillo con nombre no toma acordes de una estrofa.
+- Falta: agregar, mover o borrar un acorde tocando la sílaba.
 
 ## Formato de acordes (siempre, también después de cambiar el tono)
 
@@ -119,7 +121,7 @@ npm run preview    # prueba la versión final, con service worker
 ### Dónde está cada cosa
 
 - `src/acordes/`: leer un acorde (latino o americano) y escribirlo con el formato elegido.
-- `src/cancion/`: cómo se guarda la letra. Es texto con los acordes entre corchetes, `[Lam]Luna de car[FA]tón`, y las partes entre llaves, `{Estribillo}`.
+- `src/cancion/`: cómo se guarda la letra. Es texto con los acordes entre corchetes, `[Lam]Luna de car[FA]tón`, y las partes entre llaves, `{Estribillo}`. `proponer.ts` completa las partes sin acordes y `silabas.ts` separa los versos en sílabas.
 - `src/importar/`: del texto pegado a una canción: limpiar la página, detectar acordes, deducir título.
 - `src/datos/`: guardado, búsqueda, ajustes y respaldo. Las pantallas usan solo `repositorio.ts`, así la sincronización de la etapa 2 entra sin tocarlas.
 - `src/lectura/`: pantalla de lectura y "Ajustar a pantalla".

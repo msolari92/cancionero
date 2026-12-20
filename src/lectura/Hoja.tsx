@@ -1,7 +1,7 @@
 /** La canción dibujada: versos con sus acordes, secciones y tablaturas. */
 import { memo, useCallback } from 'react';
 import type { FormatoAcordes } from '../acordes/formatearAcorde';
-import { leerCuerpo } from '../cancion/cuerpo';
+import type { Linea } from '../cancion/cuerpo';
 import { tablaturas, type LineaDeTab } from './acomodar';
 import { medirEnPantalla } from './medir';
 import { armarBloques, partirAcordes, partirVerso, type Bloque } from './renglones';
@@ -19,7 +19,7 @@ function Verso({ bloque, formato }: { bloque: Extract<Bloque, { tipo: 'letra' }>
               if (x.tipo === 'texto') return x.texto;
               if (x.tipo === 'relleno') return <i key={j} style={{ paddingLeft: `${x.ancho.toFixed(3)}em` }} />;
               return (
-                <b key={j} className={x.esNota ? 'nota' : 'ac'}>
+                <b key={j} className={x.esNota ? 'nota' : x.propuesto ? 'ac propuesto' : 'ac'}>
                   {x.texto}
                 </b>
               );
@@ -52,14 +52,17 @@ function Tablatura({ lineas, plegada, alPlegar }: { lineas: LineaDeTab[]; plegad
 }
 
 interface Props {
-  cuerpo: string;
+  lineas: Linea[];
   encabezado: string;
+  /** Si se ven los acordes propuestos, o null si la canción no tiene. */
+  propuestos: boolean | null;
+  alAlternarPropuestos: () => void;
   formato: FormatoAcordes;
   tabsPlegadas: boolean;
   alPlegarTabs: () => void;
 }
 
-function DibujoDeBloque({ bloque: b, formato, tabsPlegadas, alPlegarTabs }: Omit<Props, 'cuerpo' | 'encabezado'> & { bloque: Bloque }) {
+function DibujoDeBloque({ bloque: b, formato, tabsPlegadas, alPlegarTabs }: Pick<Props, 'formato' | 'tabsPlegadas' | 'alPlegarTabs'> & { bloque: Bloque }) {
   switch (b.tipo) {
     case 'vacia':
       return null;
@@ -82,15 +85,23 @@ function DibujoDeBloque({ bloque: b, formato, tabsPlegadas, alPlegarTabs }: Omit
   }
 }
 
-export const Hoja = memo(function Hoja({ cuerpo, encabezado, ...resto }: Props) {
+export const Hoja = memo(function Hoja({ lineas, encabezado, propuestos, alAlternarPropuestos, ...resto }: Props) {
   const estrofas: Bloque[][] = [[]];
-  for (const b of armarBloques(leerCuerpo(cuerpo), resto.formato)) {
+  for (const b of armarBloques(lineas, resto.formato)) {
     if (b.tipo === 'vacia') estrofas.push([]);
     else estrofas.at(-1)!.push(b);
   }
   return (
     <>
-      <div className="encabezado">{encabezado}</div>
+      <div className="encabezado">
+        <span>{encabezado}</span>
+        {propuestos !== null && (
+          <button className="alternar" onClick={alAlternarPropuestos}>
+            {propuestos ? 'Ocultar ' : 'Mostrar '}
+            <b className="propuesto">propuestos</b>
+          </button>
+        )}
+      </div>
       {estrofas.map((e, i) => (
         <div className="estrofa" key={i}>
           {e.map((b, j) => (

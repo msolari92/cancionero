@@ -5,6 +5,7 @@
   --texto: #f2efe9;
   --suave: #a8a39a;
   --acorde: #ffc233;
+  --propuesto: #7fd0ff;
   --fuerte: #ffc233;
   --sobre-fuerte: #1a1200;
   --peligro: #ff8a7a;
@@ -21,6 +22,7 @@
   --texto: #16130e;
   --suave: #625c52;
   --acorde: #a82a00;
+  --propuesto: #00589c;
   --fuerte: #a82a00;
   --sobre-fuerte: #ffffff;
   --peligro: #a3140a;
@@ -597,6 +599,11 @@ textarea.pegar {
   font-size: 0.85rem;
 }
 
+.propuesta {
+  display: grid;
+  gap: 8px;
+}
+
 .descartado {
   display: grid;
   gap: 6px;
@@ -650,12 +657,35 @@ textarea.pegar {
 }
 
 .encabezado {
-  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
   color: var(--suave);
   font-size: 0.72em;
   line-height: 1.35;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.encabezado span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alternar {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: max(1em, 12px);
+  line-height: inherit;
+}
+
+/* Agranda la zona que responde al dedo sin ocupar lugar */
+.alternar::after {
+  position: absolute;
+  inset: -8px -8px -26px -24px;
+  content: '';
 }
 
 .linea {
@@ -692,6 +722,14 @@ textarea.pegar {
 .ac-tab {
   color: var(--acorde);
   font-weight: 700;
+}
+
+/* Copiados de otra parte: otro color y subrayado, para no confundirlos con los de la página */
+.propuesto {
+  color: var(--propuesto);
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
 }
 
 .nota {
@@ -778,6 +816,7 @@ pre.tab {
 }
 
 .barra.abajo {
+  flex-wrap: wrap;
   bottom: 0;
   padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
   border-top-width: 1px;
@@ -791,6 +830,10 @@ pre.tab {
 
 .barra .ancho {
   flex: 1;
+}
+
+.barra .entero {
+  flex: 1 0 100%;
 }
 
 .estrella {

@@ -1,5 +1,7 @@
 /** Pantalla de lectura: la canción ocupa todo y las barras aparecen al tocar. */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { leerCuerpo } from '../cancion/cuerpo';
+import { proponerAcordes } from '../cancion/proponer';
 import { guardarVista, useAjustes, verVista, type Vista } from '../datos/ajustes';
 import { alternarFavorita, marcarTocada } from '../datos/repositorio';
 import { useCancion } from '../datos/useCanciones';
@@ -47,6 +49,8 @@ export function Lectura({ id }: { id: string }) {
   }, [!!cancion]);
 
   const cuerpo = cancion?.cuerpo;
+  const lineas = useMemo(() => leerCuerpo(cuerpo ?? ''), [cuerpo]);
+  const conPropuestos = useMemo(() => proponerAcordes(lineas), [lineas]);
   useLayoutEffect(() => {
     if (!hoja.current || !medida.ancho || !medida.alto) return;
     const r = acomodar(hoja.current, { ...medida, minimo: ajustes.letraMinima, tam: vista.tam });
@@ -98,6 +102,11 @@ export function Lectura({ id }: { id: string }) {
     [cambiarVista, vista.tabsPlegadas],
   );
 
+  const alAlternarPropuestos = useCallback(
+    () => cambiarVista({ sinPropuestos: !vista.sinPropuestos }),
+    [cambiarVista, vista.sinPropuestos],
+  );
+
   if (!cancion || cancion.borrada !== null) {
     return (
       <main className="pagina centrada">
@@ -124,8 +133,10 @@ export function Lectura({ id }: { id: string }) {
       >
         <div className="hoja" ref={hoja}>
           <Hoja
-            cuerpo={cancion.cuerpo}
+            lineas={(!vista.sinPropuestos && conPropuestos) || lineas}
             encabezado={encabezado}
+            propuestos={conPropuestos && !vista.sinPropuestos}
+            alAlternarPropuestos={alAlternarPropuestos}
             formato={ajustes.formato}
             tabsPlegadas={vista.tabsPlegadas}
             alPlegarTabs={alPlegarTabs}
@@ -148,6 +159,11 @@ export function Lectura({ id }: { id: string }) {
             </button>
           </header>
           <footer className="barra abajo">
+            {conPropuestos && (
+              <button className="boton entero" onClick={alAlternarPropuestos}>
+                {vista.sinPropuestos ? 'Mostrar' : 'Ocultar'} los acordes propuestos
+              </button>
+            )}
             <button className="boton" aria-label="Achicar la letra" onClick={() => cambiarVista({ tam: limitar(tamActual.current - 1) })}>
               A−
             </button>

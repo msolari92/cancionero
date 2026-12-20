@@ -1,8 +1,9 @@
 /** Corregir una canción: datos, letra con acordes y lo que se descartó al importarla. */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { avisar } from '../avisos';
 import { convertirAcorde } from '../acordes/formatearAcorde';
-import { convertirCuerpo } from '../cancion/cuerpo';
+import { convertirCuerpo, escribirCuerpo, leerCuerpo } from '../cancion/cuerpo';
+import { proponerAcordes } from '../cancion/proponer';
 import { useAjustes } from '../datos/ajustes';
 import { borrar, cambiar, restaurar } from '../datos/repositorio';
 import type { Cancion } from '../datos/tipos';
@@ -50,6 +51,8 @@ function Formulario({ cancion }: { cancion: Cancion }) {
     descartado: cancion.descartado,
   }));
   const poner = (cambios: Partial<typeof f>) => setF((v) => ({ ...v, ...cambios }));
+
+  const conPropuestos = useMemo(() => proponerAcordes(leerCuerpo(f.cuerpo)), [f.cuerpo]);
 
   const guardar = async () => {
     await cambiar(cancion.id, {
@@ -138,6 +141,21 @@ function Formulario({ cancion }: { cancion: Cancion }) {
             spellCheck={false}
           />
         </label>
+        {conPropuestos && (
+          <div className="propuesta">
+            <p className="chico">Hay partes sin acordes. Puedo sumarles los propuestos para que los corrijas y queden guardados.</p>
+            <button
+              type="button"
+              className="boton"
+              onClick={() => {
+                poner({ cuerpo: escribirCuerpo(conPropuestos) });
+                avisar('Acordes sumados a la letra', { nombre: 'Deshacer', hacer: () => poner({ cuerpo: f.cuerpo }) });
+              }}
+            >
+              Sumar los acordes propuestos
+            </button>
+          </div>
+        )}
         <label>
           Notas
           <textarea value={f.notas} onChange={(e) => poner({ notas: e.target.value })} rows={3} />

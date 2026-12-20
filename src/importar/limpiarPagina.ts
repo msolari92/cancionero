@@ -85,6 +85,18 @@ function pareceLetra(lineas: LineaDetectada[], p: Parrafo, minimo: number): bool
   return promedio >= 3.4 && promedio <= 13 && grupo.every((l) => l.texto.trim().length <= 110 && !esDescartable(l.texto));
 }
 
+/**
+ * Versos cortos ("sin mar", "y nada más,"): a diferencia de un menú o una lista de canciones,
+ * muchos empiezan en minúscula o terminan con coma o punto.
+ */
+function sonVersosCortos(lineas: LineaDetectada[], p: Parrafo): boolean {
+  const grupo = lineas.slice(p.desde, p.hasta + 1).flatMap((l) => (l.tipo === 'letra' ? [l.texto.trim()] : []));
+  if (grupo.length < 3 || grupo.some((t) => t.length > 60 || esDescartable(t))) return false;
+  const palabras = grupo.reduce((s, t) => s + t.split(/\s+/).length, 0);
+  const deVerso = grupo.filter((t) => /^[^\p{L}]*\p{Ll}/u.test(t) || /[,;.…!?]$/.test(t)).length;
+  return palabras / grupo.length >= 1.8 && deVerso / grupo.length >= 0.3;
+}
+
 /** La letra puede seguir acá. */
 function sigue(l: LineaDetectada): boolean {
   return l.tipo === 'seccion' || (l.tipo === 'letra' && !esDescartable(l.texto) && l.texto.trim().length <= 110);
@@ -190,7 +202,9 @@ function extenderAbajo(lineas: LineaDetectada[], desde: number): number {
     const corte = lineas.findIndex((l, i) => i >= p.desde && i <= p.hasta && !sigue(l));
     const hasta = corte < 0 ? p.hasta : corte - 1;
     if (hasta < p.desde) break;
-    if (lineas[p.desde]!.tipo !== 'seccion' && !pareceLetra(lineas, { desde: p.desde, hasta }, 2)) break;
+    const propio = { desde: p.desde, hasta };
+    const esLetra = lineas[p.desde]!.tipo === 'seccion' || pareceLetra(lineas, propio, 2) || sonVersosCortos(lineas, propio);
+    if (!esLetra) break;
     fin = hasta;
     if (corte >= 0) break;
   }

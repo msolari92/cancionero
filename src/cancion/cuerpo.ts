@@ -14,6 +14,8 @@ export interface Marca {
   col: number;
   /** El acorde tal como se guardó, o una nota breve como "x2". */
   texto: string;
+  /** Copiado de otra parte parecida: no está en la letra guardada. */
+  propuesto?: boolean;
 }
 
 export type Linea =

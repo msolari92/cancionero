@@ -286,3 +286,21 @@ it('guardar y volver a leer el cuerpo da lo mismo', () => {
     expect(escribirCuerpo(leerCuerpo(cuerpo))).toBe(cuerpo);
   }
 });
+
+describe('estrofas finales sin acordes', () => {
+  const CON_ACORDES = 'G                  D\nBarrio de casas pintadas\n                     A\ncon una silla en la vereda\n';
+  const FINAL = 'Duermen los trenes\ndel puerto\nnadie los quiere\nmirar';
+
+  it('no se pierden aunque los versos sean cortos', () => {
+    const c = traer(`${CON_ACORDES}\n\n${FINAL}\n\nVuelve la lluvia otra vez\nsobre el techo de chapa`);
+    expect(c.cuerpo).toContain(FINAL);
+    expect(c.cuerpo).toContain('sobre el techo de chapa');
+    expect(c.descartado).toEqual([]);
+  });
+
+  it('una lista de otras canciones sigue quedando afuera', () => {
+    const c = traer(`${CON_ACORDES}\nCamino largo\nBarrilete azul\nLuna de cartón\nPatio de tiza\nLa vereda`);
+    expect(c.cuerpo).not.toContain('Barrilete');
+    expect(c.descartado).toHaveLength(1);
+  });
+});
