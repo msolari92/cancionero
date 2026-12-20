@@ -1199,3 +1199,186 @@ pre.tab {
     }
   }
 }
+
+/* Tono y cejilla, en la barra de abajo */
+
+.barra .tonos {
+  display: flex;
+  gap: 8px;
+}
+
+.ajuste {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.barra .ajuste .boton {
+  min-width: 48px;
+}
+
+.barra .ajuste .valor {
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 4px;
+  line-height: 1.1;
+}
+
+.valor small {
+  color: var(--suave);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.valor.activo small {
+  color: inherit;
+}
+
+/* Scroll automático: un control chico que tapa lo menos posible */
+
+.desplazador {
+  position: fixed;
+  z-index: 10;
+  right: calc(env(safe-area-inset-right) + 8px);
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--fondo) 88%, transparent);
+}
+
+.desplazador .boton {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 8px;
+  font-size: 1.2rem;
+}
+
+.desplazador .ancho {
+  min-width: 76px;
+  gap: 6px;
+}
+
+.desplazador small {
+  color: var(--suave);
+  font-size: 0.85rem;
+}
+
+/* Diagrama de un acorde, en la esquina contraria a la que se tocó */
+
+.tarjeta-acorde {
+  position: fixed;
+  z-index: 12;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 168px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 35%);
+}
+
+.tarjeta-acorde.arriba {
+  top: calc(env(safe-area-inset-top) + 8px);
+}
+
+.tarjeta-acorde.abajo {
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
+}
+
+.tarjeta-acorde.izquierda {
+  left: calc(env(safe-area-inset-left) + 8px);
+}
+
+.tarjeta-acorde.derecha {
+  right: calc(env(safe-area-inset-right) + 8px);
+}
+
+.tarjeta-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.tarjeta-cabeza strong {
+  color: var(--acorde);
+  font-size: 1.3rem;
+}
+
+.tarjeta-cabeza .cerrar {
+  min-width: 40px;
+  min-height: 40px;
+  margin: -6px -8px -6px 0;
+  border: 0;
+  background: none;
+  color: var(--suave);
+  font-size: 1.1rem;
+}
+
+.tarjeta-acorde .chico {
+  margin: 0;
+  text-align: center;
+}
+
+.mastil .cuerda {
+  fill: var(--suave);
+  stroke: var(--suave);
+  stroke-width: 1;
+}
+
+.mastil .al-aire {
+  fill: none;
+  stroke: var(--texto);
+  stroke-width: 1.4;
+}
+
+.mastil text.al-aire {
+  fill: var(--texto);
+  stroke: none;
+  font-size: 12px;
+}
+
+.mastil .traste-num {
+  fill: var(--texto);
+  font-size: 11px;
+}
+
+.mastil .dedo {
+  fill: var(--acorde);
+}
+
+.mastil .num-dedo {
+  fill: var(--sobre-fuerte);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.otras {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.otras .boton {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.otras span {
+  color: var(--suave);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+/* Los acordes responden al dedo */
+.hoja .ac {
+  cursor: pointer;
+}

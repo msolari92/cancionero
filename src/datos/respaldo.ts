@@ -49,6 +49,9 @@ export function sanear(v: unknown): Cancion | null {
     actualizada: numero(o.actualizada) || Date.now(),
     tocada: numero(o.tocada),
     borrada: numero(o.borrada) || null,
+    semitonos: Math.round(numero(o.semitonos)) % 12,
+    cejillaUso: o.cejillaUso === null || o.cejillaUso === undefined ? null : Math.min(12, Math.max(0, Math.round(numero(o.cejillaUso)))),
+    velocidad: Math.min(30, Math.max(0, Math.round(numero(o.velocidad)))),
   };
 }
 

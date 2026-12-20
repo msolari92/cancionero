@@ -23,6 +23,25 @@ export interface Cancion {
   tocada: number;
   /** Cuándo fue a la papelera, o null. */
   borrada: number | null;
+  /** Cuántos semitonos se subió (o bajó) para tocarla: cambia lo que suena. */
+  semitonos: number;
+  /** Cejilla con la que se toca, o null para usar la que dice la canción. Los acordes se acomodan para que suene igual. */
+  cejillaUso: number | null;
+  /** Velocidad del scroll automático, de 1 a 30, o 0 si nunca se eligió. */
+  velocidad: number;
+}
+
+type AlTocar = Pick<Cancion, 'semitonos' | 'cejillaUso' | 'velocidad'>;
+
+/** Las canciones guardadas antes de que existieran los datos de cómo se toca, los toman con su valor inicial. */
+export function completar<T extends object>(c: T): Omit<T, keyof AlTocar> & AlTocar {
+  const o = c as Partial<AlTocar>;
+  return { ...c, semitonos: o.semitonos ?? 0, cejillaUso: o.cejillaUso ?? null, velocidad: o.velocidad ?? 0 };
+}
+
+/** Cuánto hay que correr los acordes escritos para mostrar los que se tocan. */
+export function corrimiento(c: Pick<Cancion, 'semitonos' | 'cejilla' | 'cejillaUso'>): number {
+  return c.semitonos + c.cejilla - (c.cejillaUso ?? c.cejilla);
 }
 
 export function nuevoId(): string {

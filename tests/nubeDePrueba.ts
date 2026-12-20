@@ -107,7 +107,7 @@ export function cancion(titulo: string, cuerpo: string, mas: Partial<Cancion> = 
   hora += 1000;
   return {
     id, grupoVersion: id, titulo, artista: 'Los Inventados', cuerpo, textoOriginal: cuerpo, descartado: [], tono: '', cejilla: 0,
-    enlace: '', notas: '', revisar: [], favorita: false, creada: hora, actualizada: hora, tocada: 0, borrada: null, ...mas,
+    enlace: '', notas: '', revisar: [], favorita: false, creada: hora, actualizada: hora, tocada: 0, borrada: null, semitonos: 0, cejillaUso: null, velocidad: 0, ...mas,
   };
 }
 

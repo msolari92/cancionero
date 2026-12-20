@@ -89,6 +89,13 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Scroll automático con velocidad ajustable y pausa al tocar la pantalla; recordar la velocidad por canción.
 - Cambiar tono por semitonos y elegir cejilla, recordando el ajuste.
 - Diagrama de guitarra al tocar un acorde, con posiciones alternativas, sin tapar la letra.
+- Ya hecho (etapa 4):
+  - **Tono y cejilla:** en la barra de abajo de la lectura, con − y +. Tocar el valor vuelve al original.
+  - **Qué se guarda:** `semitonos` cambia lo que suena. `cejillaUso` es la cejilla con la que se toca; si es null, vale la que dice la canción. Al cambiar de cejilla, los acordes se corren para que suene igual. La cuenta está en `corrimiento()`.
+  - **Qué no se toca:** la letra guardada nunca cambia. Los acordes se corren al mostrarlos, con el formato elegido, y "Acordes" avisa que ahí se ven como están escritos.
+  - **Diagramas:** salen al tocar un acorde, en la esquina contraria, con ◀ ▶ para las otras posiciones. Si el acorde no está igual en la base, se muestra el más parecido con un aviso.
+  - **Scroll automático:** "▶ Desplazar solo" aparece cuando la canción no entra en la pantalla. Un toque lo frena y otro lo sigue; en la PC, también la barra espaciadora. La velocidad va de 1 a 30 y se ajusta al tamaño de letra. La primera vez se elige para que la canción pase en unos tres minutos; si se cambia, queda guardada en la canción.
+  - Semitonos, cejilla y velocidad se sincronizan. Las canciones guardadas antes los toman con `completar()`.
 - Listas en vivo: ordenar y pasar a la siguiente con deslizamiento o botón. "Agregar a la lista de hoy" con un toque.
 - Un lugar para anotar el rasgueo.
 
@@ -112,6 +119,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - React, TypeScript y Vite. Tests con Vitest. Publicación en GitHub Pages con GitHub Actions; ruta base `/cancionero/` y rutas con `#`.
 - **Lector de acordes propio, no chordsheetjs:** su licencia es GPL-2.0 (obligaría a publicar toda la app con ella), no resuelve bien el latino en mayúsculas, confunde versos como "la la la" con acordes y no limpia páginas.
 - Librerías nuevas: revisar antes que la licencia sea permisiva (MIT, ISC, Apache, BSD).
+- Diagramas: datos de `@tombatossals/chords-db` (MIT, © 2016 David Rubert). Solo se usa `lib/guitar.json`, que se baja aparte la primera vez y queda guardado para usar sin señal.
 
 ### Comandos
 
@@ -127,12 +135,12 @@ npm run test:nube  # reglas de seguridad y sincronización contra el simulador d
 
 ### Dónde está cada cosa
 
-- `src/acordes/`: leer un acorde (latino o americano) y escribirlo con el formato elegido.
+- `src/acordes/`: leer un acorde (latino o americano) y escribirlo con el formato elegido. `transponer.ts` corre los acordes por semitonos y `posiciones.ts` busca cómo se toca cada uno.
 - `src/cancion/`: cómo se guarda la letra. Es texto con los acordes entre corchetes, `[Lam]Luna de car[FA]tón`, y las partes entre llaves, `{Estribillo}`. `proponer.ts` completa las partes sin acordes, `silabas.ts` separa los versos en sílabas y `editarAcordes.ts` pone, mueve y borra acordes de a uno.
 - `src/importar/`: del texto pegado a una canción: limpiar la página, detectar acordes, deducir título.
 - `src/datos/`: guardado, búsqueda, ajustes y respaldo. Las pantallas usan solo `repositorio.ts` y no saben si hay sincronización.
 - `src/nube/`: ingreso con Google y sincronización. `sincronizador.ts` y `combinar.ts` deciden qué sube, qué baja y qué se conserva, sin saber nada de Firebase; `nubeFirestore.ts` y `firebase.ts` son lo único que lo usa, y se bajan aparte; `cuenta.ts` une todo.
-- `src/lectura/`: pantalla de lectura, "Ajustar a pantalla" y `resumir.ts` (estribillos repetidos).
+- `src/lectura/`: pantalla de lectura (tono, cejilla y scroll automático en `Lectura.tsx`), "Ajustar a pantalla", `resumir.ts` (estribillos repetidos) y `Diagrama.tsx` (dibujo de un acorde).
 - `src/pantallas/`: inicio, editar, acordes, ajustes, cuenta, papelera, pegar a mano y carga en tanda.
 - `src/sw.ts`: service worker: uso sin señal y Compartir.
 - `src/util/texto.ts`: comparar textos sin tildes ni mayúsculas.

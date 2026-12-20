@@ -10,7 +10,7 @@ import {
 import { proponerAcordes } from '../cancion/proponer';
 import { useAjustes, verVista } from '../datos/ajustes';
 import { cambiar, obtener } from '../datos/repositorio';
-import type { Cancion } from '../datos/tipos';
+import { corrimiento, type Cancion } from '../datos/tipos';
 import { useCancion } from '../datos/useCanciones';
 import { medirEnPantalla } from '../lectura/medir';
 import { Pagina } from './Simples';
@@ -108,6 +108,9 @@ function Editor({ cancion }: { cancion: Cancion }) {
       }
     >
       <p className="chico ayuda-acordes">Tocá una sílaba para ponerle un acorde, o un acorde para cambiarlo, moverlo o borrarlo. Se guarda solo.</p>
+      {corrimiento(cancion) % 12 !== 0 && (
+        <p className="alerta suave">Acá se ven los acordes como están escritos, sin el cambio de tono ni de cejilla que elegiste para tocarla.</p>
+      )}
       {conPropuestos && (
         <div className="propuesta">
           <p className="chico">

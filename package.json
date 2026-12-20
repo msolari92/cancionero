@@ -11,6 +11,7 @@
     "test:nube": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-cancionero \"vitest run --config vitest.nube.config.ts\""
   },
   "dependencies": {
+    "@tombatossals/chords-db": "0.5.1",
     "firebase": "^13.5.1",
     "idb": "^8.0.4",
     "minisearch": "^7.2.0",

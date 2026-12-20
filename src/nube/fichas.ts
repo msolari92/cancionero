@@ -3,6 +3,7 @@
  * Va en una base aparte: si algo falla acá, las canciones no corren ningún riesgo.
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { completar } from '../datos/tipos';
 import type { Meta } from './sincronizador';
 
 interface Esquema extends DBSchema {
@@ -49,7 +50,8 @@ export async function cargarFichas(uid: string): Promise<void> {
       tx.done,
     ]);
   }
-  fichas = new Map((await db.getAll('fichas')).map((m) => [m.id, m]));
+  // Las copias guardadas antes de que existieran los datos de cómo se toca, los toman con su valor inicial
+  fichas = new Map((await db.getAll('fichas')).map((m) => [m.id, m.base ? { ...m, base: completar(m.base) } : m]));
   sello = Number((await db.get('estado', 'sello')) ?? 0);
 }
 

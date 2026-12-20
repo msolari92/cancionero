@@ -8,7 +8,7 @@ import type { CancionImportada } from '../importar/importar';
 import { mismoTema } from '../nube/combinar';
 import { marcarBorradas } from '../nube/fichas';
 import { abrirDB } from './db';
-import { nuevoId, type Cancion } from './tipos';
+import { completar, nuevoId, type Cancion } from './tipos';
 
 let canciones = new Map<string, Cancion>();
 let foto: Cancion[] = [];
@@ -23,7 +23,7 @@ function avisarCambio(): void {
 
 async function cargar(): Promise<void> {
   const todas = await (await abrirDB()).getAll('canciones');
-  canciones = new Map(todas.map((c) => [c.id, c]));
+  canciones = new Map(todas.map((c) => [c.id, completar(c)]));
   avisarCambio();
 }
 
@@ -87,6 +87,9 @@ export async function agregar(nueva: CancionImportada): Promise<Guardada> {
     actualizada: ahora,
     tocada: 0,
     borrada: null,
+    semitonos: 0,
+    cejillaUso: null,
+    velocidad: 0,
   };
   await escribir([cancion]);
   pedirPermanencia();
