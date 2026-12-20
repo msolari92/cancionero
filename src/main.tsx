@@ -3,11 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { Avisos } from './avisos';
 import { iniciar } from './datos/repositorio';
 import { escucharInstalacion } from './instalar';
+import { iniciarNube } from './nube/cuenta';
 import { Lectura } from './lectura/Lectura';
 import { Ajustes, useTema } from './pantallas/Ajustes';
 import { Editar } from './pantallas/Editar';
 import { Inicio } from './pantallas/Inicio';
 import { Compartido, Papelera, PegarAMano, Todas } from './pantallas/Simples';
+import { Tanda } from './pantallas/Tanda';
 import { useRuta } from './ruta';
 import './estilos.css';
 
@@ -26,6 +28,8 @@ function Pantalla() {
       return <Todas />;
     case 'pegar':
       return <PegarAMano />;
+    case 'tanda':
+      return <Tanda />;
     case 'compartido':
       return <Compartido />;
     default:
@@ -38,7 +42,10 @@ function App() {
   const [estado, setEstado] = useState<'cargando' | 'lista' | 'error'>('cargando');
   useEffect(() => {
     iniciar().then(
-      () => setEstado('lista'),
+      () => {
+        setEstado('lista');
+        iniciarNube();
+      },
       (e: unknown) => {
         console.error(e);
         setEstado('error');

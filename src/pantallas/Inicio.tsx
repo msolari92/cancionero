@@ -8,6 +8,7 @@ import { mirarPortapapeles } from '../datos/traer';
 import { useCanciones, useErrorAlGuardar } from '../datos/useCanciones';
 import { avisar } from '../avisos';
 import { ir } from '../ruta';
+import { AvisoDeNube } from './Cuenta';
 import { Fila } from './Fila';
 import { CartelProblema } from './Problema';
 import { tocarTexto, type Problema } from './tocar';
@@ -103,6 +104,10 @@ export function Inicio() {
     <div className="inicio">
       <header className="cabecera">
         <h1>Cancionero</h1>
+        <AvisoDeNube />
+        <button className="boton solo-ancho" onClick={() => ir('/tanda')}>
+          Cargar varias
+        </button>
         <button className="boton" onClick={() => ir('/ajustes')}>
           Ajustes
         </button>

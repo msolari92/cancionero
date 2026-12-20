@@ -1,0 +1,25 @@
+rules_version = '2';
+// Solo una cuenta puede leer y escribir. Todo lo que no está permitido acá, está prohibido.
+// El texto entre comillas de esMiCuenta se reemplaza, en la consola de Firebase, por el "UID de usuario" de la cuenta.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esMiCuenta() {
+      return request.auth != null && request.auth.uid == 'PEGAR_ACA_EL_UID';
+    }
+    function bienEscrita() {
+      return request.resource.data.rev is int
+        && request.resource.data.rev >= 1
+        && request.resource.data.eliminada is bool
+        && request.resource.data.sello == request.time;
+    }
+    match /usuarios/{uid}/canciones/{id} {
+      allow read: if esMiCuenta() && uid == request.auth.uid;
+      allow create: if esMiCuenta() && uid == request.auth.uid && bienEscrita();
+      // Solo sobre el último cambio: un dispositivo atrasado no puede pisar a otro
+      allow update: if esMiCuenta() && uid == request.auth.uid && bienEscrita()
+        && request.resource.data.rev == resource.data.rev + 1;
+      // Nunca se borra la ficha: se marca como eliminada, así se enteran los demás dispositivos
+      allow delete: if false;
+    }
+  }
+}

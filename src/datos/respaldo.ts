@@ -23,8 +23,8 @@ const texto = (v: unknown) => (typeof v === 'string' ? v : '');
 const numero = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const DUDAS: Duda[] = ['titulo', 'artista', 'acordes', 'sin-acordes'];
 
-/** El archivo pudo editarse o dañarse: se toma solo lo que tiene la forma esperada. */
-function sanear(v: unknown): Cancion | null {
+/** Lo que viene de un archivo o de la nube puede estar incompleto: se toma solo lo que tiene la forma esperada. */
+export function sanear(v: unknown): Cancion | null {
   if (typeof v !== 'object' || v === null) return null;
   const o = v as Record<string, unknown>;
   if (!texto(o.cuerpo) && !texto(o.titulo)) return null;
@@ -48,7 +48,7 @@ function sanear(v: unknown): Cancion | null {
     creada: numero(o.creada) || Date.now(),
     actualizada: numero(o.actualizada) || Date.now(),
     tocada: numero(o.tocada),
-    borrada: null,
+    borrada: numero(o.borrada) || null,
   };
 }
 
@@ -62,7 +62,7 @@ export function leerRespaldo(contenido: string): Respaldo {
   const r = datos as Partial<Respaldo> | null;
   if (r?.app !== 'cancionero' || !Array.isArray(r.canciones)) throw new Error('Ese archivo no es un respaldo de Cancionero.');
   if (r.version !== 1) throw new Error('Este respaldo es de una versión más nueva de la app. Actualizá Cancionero y probá de nuevo.');
-  return { app: 'cancionero', version: 1, fecha: texto(r.fecha), canciones: r.canciones.flatMap((c) => sanear(c) ?? []) };
+  return { app: 'cancionero', version: 1, fecha: texto(r.fecha), canciones: r.canciones.flatMap((c) => sanear(c) ?? []).map((c) => ({ ...c, borrada: null })) };
 }
 
 export interface Comparacion {

@@ -29,3 +29,8 @@ serviceAccount*.json
 Thumbs.db
 .vscode/
 .idea/
+
+# Pruebas con el simulador de Firebase
+dist-simulado/
+firestore-debug.log
+ui-debug.log

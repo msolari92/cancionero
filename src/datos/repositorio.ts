@@ -1,11 +1,12 @@
 /**
- * Única puerta a las canciones. Las pantallas no saben dónde se guardan:
- * en la etapa 2 la sincronización entra acá sin tocarlas.
+ * Única puerta a las canciones. Las pantallas no saben dónde se guardan ni si se sincronizan:
+ * de eso se ocupa src/nube, que mira los cambios desde afuera.
  *
  * Todo cambio se ve al instante en memoria y se guarda después en el dispositivo.
  */
 import type { CancionImportada } from '../importar/importar';
-import { normalizar } from '../util/texto';
+import { mismoTema } from '../nube/combinar';
+import { marcarBorradas } from '../nube/fichas';
 import { abrirDB } from './db';
 import { nuevoId, type Cancion } from './tipos';
 
@@ -39,6 +40,7 @@ export function suscribir(f: () => void): () => void {
 
 /** Todas, también las de la papelera. La lista solo cambia de identidad cuando cambian los datos. */
 export const verTodas = (): Cancion[] => foto;
+export const verMapa = (): ReadonlyMap<string, Cancion> => canciones;
 export const obtener = (id: string): Cancion | undefined => canciones.get(id);
 export const huboErrorAlGuardar = (): boolean => errorAlGuardar;
 
@@ -67,15 +69,9 @@ function pedirPermanencia(): void {
 
 export type Guardada = { cancion: Cancion; estado: 'nueva' | 'version' | 'repetida' };
 
-const mismoTema = (c: Cancion, titulo: string, artista: string): boolean => {
-  const a = normalizar(c.artista);
-  const b = normalizar(artista);
-  return normalizar(c.titulo) === normalizar(titulo) && (a === b || !a || !b);
-};
-
 /** Guarda una canción recién traída. Si el tema ya estaba, queda como otra versión: nunca pisa. */
 export async function agregar(nueva: CancionImportada): Promise<Guardada> {
-  const iguales = foto.filter((c) => c.borrada === null && mismoTema(c, nueva.titulo, nueva.artista));
+  const iguales = foto.filter((c) => c.borrada === null && mismoTema(c, nueva));
   const repetida = iguales.find((c) => c.cuerpo === nueva.cuerpo || c.textoOriginal === nueva.textoOriginal);
   if (repetida) return { cancion: repetida, estado: 'repetida' };
 
@@ -113,10 +109,21 @@ export const borrar = (id: string) => cambiar(id, { borrada: Date.now() });
 export const restaurar = (id: string) => cambiar(id, { borrada: null });
 
 export async function borrarParaSiempre(ids: string[]): Promise<void> {
+  await marcarBorradas(ids).catch((e: unknown) => console.error('No se pudo anotar el borrado', e));
   ids.forEach((id) => canciones.delete(id));
   avisarCambio();
   const tx = (await abrirDB()).transaction('canciones', 'readwrite');
   await Promise.all([...ids.map((id) => tx.store.delete(id)), tx.done]);
+  canal?.postMessage('cambio');
+}
+
+/** Lo que llegó de otros dispositivos. Falla si no se pudo guardar, para volver a pedirlo. */
+export async function recibirDeLaNube(lista: Cancion[], quitar: string[]): Promise<void> {
+  for (const c of lista) canciones.set(c.id, c);
+  for (const id of quitar) canciones.delete(id);
+  avisarCambio();
+  const tx = (await abrirDB()).transaction('canciones', 'readwrite');
+  await Promise.all([...lista.map((c) => tx.store.put(c)), ...quitar.map((id) => tx.store.delete(id)), tx.done]);
   canal?.postMessage('cambio');
 }
 

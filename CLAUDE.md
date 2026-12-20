@@ -99,6 +99,10 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Se sincronizan canciones, versiones, tono, cejilla, velocidad, listas y favoritas. Tamaño de letra y columnas son de cada dispositivo.
 - Guardar primero en el dispositivo y sincronizar después, sin hacer esperar. Aviso discreto si algo quedó sin sincronizar. Borrar manda a una papelera recuperable.
 - Edición de la misma canción en dos dispositivos sin conexión: conservar las dos versiones.
+- Cómo funciona: cada canción guarda su `rev` y cómo estaba la última vez que coincidió con la nube (`base`). Lo que difiere de la base está pendiente. La nube (y las reglas) solo aceptan un cambio hecho sobre el último `rev`; si otro dispositivo se adelantó, se combina campo por campo y, si los dos tocaron la letra, quedan las dos versiones. La persistencia local es la nuestra (IndexedDB), no la de Firestore, que se quedaría con el último cambio y pisaría el otro.
+- "Borrar para siempre" deja en la nube una ficha vacía marcada como eliminada, para avisar a los demás dispositivos. La última vez que se tocó una canción no se sincroniza.
+- El UID de la cuenta **no va al repositorio**: `firestore.rules` tiene un texto a reemplazar y las reglas completas se pegan en la consola. Los datos de `src/nube/config.ts` sí son públicos.
+- El registro de cuentas nuevas se apaga en Authentication → Settings → User actions, después del primer ingreso.
 - Guiar paso a paso en la consola de Firebase; los clics y el ingreso los hace la persona.
 - Lo guardado abre con mala señal, pero sin complicar la app por el uso sin conexión.
 - Exportar e importar todo en un archivo. Al importar, no duplicar ni pisar sin avisar. Recordar hacer un respaldo cuando haya muchos cambios.
@@ -116,16 +120,20 @@ npm run dev        # desarrollo
 npm test           # tests
 npm run build      # revisa tipos y construye
 npm run preview    # prueba la versión final, con service worker
+npm run test:nube  # reglas de seguridad y sincronización contra el simulador de Firebase
 ```
+
+`test:nube` necesita Java 21 (instalado) en el PATH y usa firebase-tools 15, porque la 16 pide Java 25. **Correrlo siempre que cambien `firestore.rules` o `src/nube/`.** Para ver la app contra el simulador: construir con `VITE_EMULADOR=si` y `--outDir dist-simulado`.
 
 ### Dónde está cada cosa
 
 - `src/acordes/`: leer un acorde (latino o americano) y escribirlo con el formato elegido.
 - `src/cancion/`: cómo se guarda la letra. Es texto con los acordes entre corchetes, `[Lam]Luna de car[FA]tón`, y las partes entre llaves, `{Estribillo}`. `proponer.ts` completa las partes sin acordes y `silabas.ts` separa los versos en sílabas.
 - `src/importar/`: del texto pegado a una canción: limpiar la página, detectar acordes, deducir título.
-- `src/datos/`: guardado, búsqueda, ajustes y respaldo. Las pantallas usan solo `repositorio.ts`, así la sincronización de la etapa 2 entra sin tocarlas.
+- `src/datos/`: guardado, búsqueda, ajustes y respaldo. Las pantallas usan solo `repositorio.ts` y no saben si hay sincronización.
+- `src/nube/`: ingreso con Google y sincronización. `sincronizador.ts` y `combinar.ts` deciden qué sube, qué baja y qué se conserva, sin saber nada de Firebase; `nubeFirestore.ts` y `firebase.ts` son lo único que lo usa, y se bajan aparte; `cuenta.ts` une todo.
 - `src/lectura/`: pantalla de lectura y "Ajustar a pantalla".
-- `src/pantallas/`: inicio, editar, ajustes, papelera y pegar a mano.
+- `src/pantallas/`: inicio, editar, ajustes, cuenta, papelera, pegar a mano y carga en tanda.
 - `src/sw.ts`: service worker: uso sin señal y Compartir.
 - `src/util/texto.ts`: comparar textos sin tildes ni mayúsculas.
 - `scripts/hacer-iconos.mjs`: dibuja los íconos de `public/`. Solo hace falta si cambia el dibujo.

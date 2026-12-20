@@ -7,15 +7,18 @@
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.sw.json && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:nube": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-cancionero \"vitest run --config vitest.nube.config.ts\""
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "idb": "^8.0.4",
     "minisearch": "^7.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

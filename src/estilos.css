@@ -630,6 +630,105 @@ textarea.pegar {
   padding: 4px;
 }
 
+/* Cuenta y carga en tanda */
+
+.aviso-nube {
+  min-height: var(--toque);
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--suave);
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.solo-ancho {
+  display: none;
+}
+
+.tanda {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 900px) {
+  .solo-ancho {
+    display: inline-flex;
+  }
+
+  .pagina:has(.tanda) {
+    max-width: 1180px;
+  }
+
+  .tanda {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: start;
+  }
+}
+
+.zona-pegar {
+  display: grid;
+  gap: 8px;
+  padding: 20px 16px;
+  border: 2px dashed var(--fuerte);
+  border-radius: 14px;
+  line-height: 1.4;
+}
+
+.zona-pegar summary {
+  padding: 8px 0;
+  color: var(--suave);
+  cursor: pointer;
+}
+
+.zona-pegar textarea.pegar {
+  height: 30vh;
+}
+
+kbd {
+  padding: 2px 8px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: var(--panel);
+  font: inherit;
+  font-weight: 700;
+}
+
+.agregar-pendientes {
+  display: grid;
+  gap: 8px;
+}
+
+.agregar-pendientes textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.pendiente {
+  display: grid;
+  gap: 8px;
+  padding: 10px 8px;
+  border-top: 1px solid var(--borde);
+}
+
+.pendiente.activo {
+  border-left: 4px solid var(--fuerte);
+}
+
+.pendiente > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pendiente .opciones .boton {
+  flex: 0 1 auto;
+}
+
 /* Lectura */
 
 .lectura {

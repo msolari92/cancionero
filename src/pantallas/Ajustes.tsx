@@ -8,7 +8,9 @@ import {
 } from '../datos/respaldo';
 import { useCanciones } from '../datos/useCanciones';
 import { instalar, useSePuedeInstalar } from '../instalar';
+import { useNube } from '../nube/cuenta';
 import { ir } from '../ruta';
+import { Cuenta } from './Cuenta';
 import { Pagina } from './Simples';
 
 function Elegir<T extends string>({ valor, opciones, alElegir }: { valor: T; opciones: [T, string][]; alElegir: (v: T) => void }) {
@@ -40,6 +42,15 @@ export function Ajustes() {
           </button>
         </section>
       )}
+
+      <Cuenta />
+
+      <section>
+        <h2>Traer canciones</h2>
+        <button className="boton" onClick={() => ir('/tanda')}>
+          Cargar varias seguidas (mejor en la PC)
+        </button>
+      </section>
 
       <section>
         <h2>Acordes</h2>
@@ -162,6 +173,7 @@ function CopiaDeRespaldo() {
   const archivo = useRef<HTMLInputElement>(null);
   const [comparacion, setComparacion] = useState<Comparacion | null>(null);
   const [error, setError] = useState('');
+  const { sesion } = useNube();
 
   const guardar = () => {
     const respaldo = crearRespaldo(verTodas());
@@ -198,7 +210,11 @@ function CopiaDeRespaldo() {
   return (
     <section>
       <h2>Respaldo</h2>
-      <p className="chico">Por ahora las canciones viven solo en este dispositivo. Guardá un respaldo cada tanto.</p>
+      <p className="chico">
+        {sesion === 'adentro'
+          ? 'Las canciones también están en tu cuenta. Igual conviene guardar un respaldo en un archivo cada tanto.'
+          : 'Por ahora las canciones viven solo en este dispositivo. Guardá un respaldo cada tanto.'}
+      </p>
       <div className="opciones">
         <button className="boton" onClick={guardar}>
           Guardar respaldo
