@@ -387,7 +387,8 @@ select:focus-visible {
   text-transform: none;
 }
 
-.cartel ul {
+.cartel ul,
+.cartel ol {
   margin: 0;
   padding-left: 1.2em;
 }

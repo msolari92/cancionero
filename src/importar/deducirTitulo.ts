@@ -69,6 +69,19 @@ function partir(linea: string): Candidato | null {
   return null;
 }
 
+/** LaCuerda: "Acordes de Artista: Título" (pegado a otras palabras del menú) y, más abajo, el título y el artista en dos renglones. */
+function deLaCuerda(antes: string[]): Candidato | null {
+  for (const [i, l] of antes.entries()) {
+    const m = /^(?:acordes|tablaturas?|letra)(?: y \p{L}+)? de (.+?):\s*(.+)$/iu.exec(l);
+    if (!m) continue;
+    const j = antes.findIndex(
+      (a, k) => k > i + 1 && normalizar(a) === normalizar(m[1]!) && normalizar(m[2]!).startsWith(normalizar(antes[k - 1]!)),
+    );
+    if (j >= 0) return armar(antes[j - 1]!, antes[j]!, true, true);
+  }
+  return null;
+}
+
 export function deducirTitulo(pistas: PistasTitulo): TituloDeducido {
   const busqueda = pistas.busqueda?.trim() ?? '';
   const conocidos = new Set((pistas.artistasConocidos ?? []).map(normalizar).filter(Boolean));
@@ -104,6 +117,8 @@ export function deducirTitulo(pistas: PistasTitulo): TituloDeducido {
       candidatos.push({ titulo: limpiarRotulo(titulo), artista: limpiarRotulo(artista), ordenSeguro: true, seguro: true });
     }
   }
+  const laCuerda = deLaCuerda(antes);
+  if (laCuerda) candidatos.push(laCuerda);
   const dePagina = pistas.tituloPagina ? partir(pistas.tituloPagina) : null;
   if (dePagina) candidatos.push(dePagina);
   candidatos.push(...partidas.filter((p) => !p.lejos).map((p) => p.c));

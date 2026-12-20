@@ -1,6 +1,8 @@
 /** Pantalla inicial: buscar, salir a los sitios y "Pegar y tocar". */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { enlaceDeBusqueda, guardarPendiente, soloParaVer, useAjustes, verPendiente } from '../datos/ajustes';
+import {
+  dejarGuardado, enlaceDeBusqueda, guardarPendiente, leerGuardado, pideVersionPC, soloParaVer, useAjustes, verPendiente, type Sitio,
+} from '../datos/ajustes';
 import { buscar } from '../datos/buscar';
 import { mirarPortapapeles } from '../datos/traer';
 import { useCanciones, useErrorAlGuardar } from '../datos/useCanciones';
@@ -9,6 +11,24 @@ import { ir } from '../ruta';
 import { Fila } from './Fila';
 import { CartelProblema } from './Problema';
 import { tocarTexto, type Problema } from './tocar';
+
+/** Se muestra la primera vez que se toca LaCuerda en el celular. */
+function AyudaVersionPC({ sitio, enlace, alCerrar }: { sitio: Sitio; enlace: string; alCerrar: () => void }) {
+  return (
+    <div className="cartel" role="alertdialog" aria-label={`Cómo copiar de ${sitio.nombre}`}>
+      <h2>{sitio.nombre} necesita un paso, una sola vez</h2>
+      <p>En el celular no deja copiar. En su versión para computadoras, sí. Cuando se abra la canción:</p>
+      <ol>
+        <li>Tocá los tres puntitos (⋮) de Chrome.</li>
+        <li>Activá “Sitio para computadoras”. Chrome lo recuerda para la próxima.</li>
+        <li>Mantené apretado sobre el título, tocá “Seleccionar todo” y “Copiar”.</li>
+      </ol>
+      <a className="boton principal" href={enlace} target="_blank" rel="noopener noreferrer" onClick={alCerrar}>
+        Entendido, abrir {sitio.nombre}
+      </a>
+    </div>
+  );
+}
 
 /** Sobrevive a entrar y salir de una canción. */
 let ultimaBusqueda: string | null = null;
@@ -21,6 +41,8 @@ export function Inicio() {
   const [pendiente, setPendiente] = useState(verPendiente);
   const [copiada, setCopiada] = useState<{ texto: string; titulo: string } | null>(null);
   const [problema, setProblema] = useState<Problema | null>(null);
+  const [ayuda, setAyuda] = useState<Sitio | null>(null);
+  const lista = useRef<HTMLElement>(null);
   const campo = useRef<HTMLInputElement>(null);
 
   const escribir = (t: string) => {
@@ -121,9 +143,20 @@ export function Inicio() {
         )}
       </form>
 
-      <main className="lista">
+      <main className="lista" ref={lista}>
         {errorAlGuardar && (
           <p className="alerta">No pude guardar el último cambio en este dispositivo. Fijate si queda espacio libre.</p>
+        )}
+        {ayuda && buscando && (
+          <AyudaVersionPC
+            sitio={ayuda}
+            enlace={enlaceDeBusqueda(ayuda, buscando)}
+            alCerrar={() => {
+              dejarGuardado('ayudaVersionPC', true);
+              guardarPendiente(buscando);
+              setAyuda(null);
+            }}
+          />
         )}
         {problema && <CartelProblema problema={problema} alCerrar={() => setProblema(null)} />}
         {pendiente && !problema && (
@@ -199,6 +232,13 @@ export function Inicio() {
                   e.preventDefault();
                   campo.current?.focus();
                   avisar('Primero escribí qué tema buscás');
+                  return;
+                }
+                if (pideVersionPC(s.id) && !leerGuardado('ayudaVersionPC', false)) {
+                  e.preventDefault();
+                  campo.current?.blur();
+                  setAyuda(s);
+                  lista.current?.scrollTo(0, 0);
                   return;
                 }
                 guardarPendiente(buscando);

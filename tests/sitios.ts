@@ -195,3 +195,67 @@ About UG
 Ultimate-Guitar.com
 All rights reserved
 `;
+
+/** LaCuerda en su versión para computadoras, la única que deja seleccionar. */
+export const LACUERDA_PC = `
+canciones     acordes     afinador     favoritos     guitarra     piano     videos
+⚲
+
+Acordes de Trío Ficticio: Patio de tizaConexiónInscripción
+Versiones del Artista Historial
+
+Patio de tiza
+Trío Ficticio
+8.08/10 (147)Trío Ficticio  corregir
+desconocido
+xxxx0000
+Enviado por Nadie, basado en Ninguno
+
+Mostrar/Ocultar Menú 
+Desfile Automático 
+Diagramas de Acordes 
+Cambio de Tono 
+Cifrado Inglés/Latino 
+Formato del Texto 
+C
+Tiza blanca sobre el patio, vecina mía,
+            G7
+la lluvia espera
+no me borres lo que escribo, vecina mía,
+               C
+de, madrugada.
+
+
+Coro (Se toca dos veces)
+
+C7           F
+Ay, Ay, Ay, Ay,
+G              C
+quedate y no llores
+   A7                Dm
+porque cantando se alegran,
+        G7            C
+vecina mia los corazones.
+
+C
+Otra tarde en el patio, vecina mía,
+          G7
+volvió el verano
+que la noche no termina, vecina mía,
+               C
+y seguimos tocando.
+
+
+Este fichero es trabajo propio de su transcriptor y representa su interpretación personal de la canción. El material contenido en esta página es
+para exclusivo uso privado, por lo que se prohibe su reproducción o retransmisión, así como su uso para fines comerciales.
+Mostrar Comentarios
+
+
+Otras canciones de Interés
+Barrilete azul
+Camino largo
+Luna de cartón
+
+[Patio de tiza chords][Patio de tiza cifra]
+© LaCuerda.net · aviso legal · privacidad · es · en · pt · contacto
+`;

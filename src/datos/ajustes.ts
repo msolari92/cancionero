@@ -18,28 +18,29 @@ export interface Ajustes {
   sitios: Sitio[];
 }
 
-/** Primero los que dejan copiar el texto. */
 export const SITIOS_INICIALES: Sitio[] = [
+  { id: 'lacuerda', nombre: 'LaCuerda', dominio: 'lacuerda.net', activo: true },
   { id: 'cifraclub', nombre: 'Cifra Club', dominio: 'cifraclub.com', activo: true },
   { id: 'ultimate', nombre: 'Ultimate Guitar', dominio: 'ultimate-guitar.com', activo: true },
-  { id: 'web', nombre: 'Toda la web', dominio: '', activo: true },
-  { id: 'lacuerda', nombre: 'LaCuerda', dominio: 'lacuerda.net', activo: true },
   { id: 'songsterr', nombre: 'Songsterr', dominio: 'songsterr.com', activo: true },
+  { id: 'web', nombre: 'Toda la web', dominio: '', activo: true },
   { id: 'chordify', nombre: 'Chordify', dominio: 'chordify.net', activo: false },
 ];
 
-/**
- * Sitios que sirven para mirar, pero no para traer la canción (visto en diciembre de 2026):
- * Songsterr dibuja la tablatura y LaCuerda no deja seleccionar el texto en el celular.
- */
-export function soloParaVer(id: string, navegador = navigator.userAgent): boolean {
-  return id === 'songsterr' || (id === 'lacuerda' && /Mobile/.test(navegador));
-}
+/** Songsterr dibuja la tablatura: no hay texto para copiar. */
+export const soloParaVer = (id: string): boolean => id === 'songsterr';
 
-/** El orden que traía la primera versión. Quien no lo tocó pasa al nuevo. */
-const PRIMER_ORDEN = 'lacuerda+ cifraclub+ ultimate+ songsterr+ web+ chordify-';
+/**
+ * LaCuerda no deja seleccionar el texto en su versión para celulares, pero sí en la de computadoras.
+ * Se pide una vez con la opción "Sitio para computadoras" de Chrome, que la recuerda para ese sitio.
+ */
+export const pideVersionPC = (id: string, navegador = navigator.userAgent): boolean =>
+  id === 'lacuerda' && /Mobile/.test(navegador);
+
+/** El orden que trajo una versión anterior. Quien no lo tocó vuelve al de siempre. */
+const ORDEN_ANTERIOR = 'cifraclub+ ultimate+ web+ lacuerda+ songsterr+ chordify-';
 export function ponerSitiosAlDia(guardados: Sitio[] | undefined): Sitio[] {
-  if (!guardados || guardados.map((s) => s.id + (s.activo ? '+' : '-')).join(' ') === PRIMER_ORDEN) return SITIOS_INICIALES;
+  if (!guardados || guardados.map((s) => s.id + (s.activo ? '+' : '-')).join(' ') === ORDEN_ANTERIOR) return SITIOS_INICIALES;
   return [...guardados, ...SITIOS_INICIALES.filter((s) => !guardados.some((g) => g.id === s.id))];
 }
 

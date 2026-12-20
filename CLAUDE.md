@@ -38,7 +38,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Primero lo que está en el cancionero; un toque y se abre lista para tocar.
 - Siempre visibles, botones para buscar ese texto afuera: LaCuerda, Cifra Club, Ultimate Guitar, Songsterr y toda la web. Abren en el navegador **Google limitado a ese sitio** (elegido por la persona). Chordify es opcional y viene apagado.
 - En ajustes se pueden ordenar, apagar o agregar sitios.
-- Qué deja copiar cada sitio (visto en diciembre de 2026): Cifra Club y Ultimate Guitar, sí. LaCuerda bloquea la selección de texto en el celular y Songsterr dibuja la tablatura: llevan la etiqueta "solo ver". No agregar formas de saltear esos bloqueos.
+- Qué deja copiar cada sitio (visto en diciembre de 2026): Cifra Club y Ultimate Guitar, sí. Songsterr dibuja la tablatura: lleva la etiqueta "solo ver". LaCuerda no deja seleccionar en su versión para celulares, pero sí en la de computadoras: la persona la pide con la opción "Sitio para computadoras" de Chrome, y la app lo explica la primera vez. La persona necesita usar LaCuerda.
 - Al copiar, conviene mantener apretado sobre el título: Cifra Club frena el menú encima de la letra.
 - Mostrar también recientes y favoritas.
 

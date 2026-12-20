@@ -5,7 +5,7 @@ import { leerSeccion } from '../src/cancion/secciones';
 import { importar, type CancionImportada, type Pistas } from '../src/importar/importar';
 import { CHORDPRO, CON_TABLATURA, LUNA, LUNA_AMERICANA, PAGINA_ENTERA, TRAMPOSA } from './inventadas';
 import { LARGA, PAGINA_LARGA } from './larga';
-import { CIFRA_CELULAR, CIFRA_PC, ULTIMATE_CELULAR, ULTIMATE_PC } from './sitios';
+import { CIFRA_CELULAR, CIFRA_PC, LACUERDA_PC, ULTIMATE_CELULAR, ULTIMATE_PC } from './sitios';
 
 function traer(texto: string, pistas?: Pistas): CancionImportada {
   const r = importar(texto, pistas);
@@ -253,6 +253,15 @@ describe('lo que se copia de cada sitio', () => {
     ]);
     expect(c.cuerpo).not.toMatch(/\[[()]\]|Composición|Ir al contenido/);
     expect(lineasDe(c).at(-1)).toMatchObject({ texto: 'que la noche no termina' });
+  });
+
+  it.each([['', undefined], [' buscando el tema', 'patio de tiza']])('LaCuerda, versión para computadoras%s', (_, busqueda) => {
+    const c = traer(LACUERDA_PC, { busqueda });
+    expect(c).toMatchObject({ titulo: 'Patio de tiza', artista: 'Trío Ficticio', revisar: [] });
+    const lineas = lineasDe(c).filter((l) => l.tipo !== 'vacia');
+    expect(lineas[0]).toMatchObject({ texto: 'Tiza blanca sobre el patio, vecina mía,', marcas: [{ col: 0, texto: 'C' }] });
+    expect(lineas.at(-1)).toMatchObject({ texto: 'y seguimos tocando.' });
+    expect(debajo(buscar(c, 'Ay, Ay'))).toEqual(['C7:Ay,', 'F:y,']);
   });
 
   it.each([['celular', ULTIMATE_CELULAR], ['PC', ULTIMATE_PC]])('Ultimate Guitar en %s', (_, pagina) => {

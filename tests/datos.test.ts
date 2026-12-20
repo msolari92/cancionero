@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { enlaceDeBusqueda, limpiarDominio, ponerSitiosAlDia, SITIOS_INICIALES, soloParaVer } from '../src/datos/ajustes';
+import { enlaceDeBusqueda, limpiarDominio, pideVersionPC, ponerSitiosAlDia, SITIOS_INICIALES, soloParaVer } from '../src/datos/ajustes';
 import { buscar } from '../src/datos/buscar';
 import { dejarEnBandeja, sacarDeBandeja } from '../src/datos/db';
 import * as repo from '../src/datos/repositorio';
@@ -143,22 +143,24 @@ describe('respaldo', () => {
 });
 
 describe('sitios', () => {
-  const viejos = ['lacuerda', 'cifraclub', 'ultimate', 'songsterr', 'web', 'chordify'].map((id) => ({
+  const anteriores = ['cifraclub', 'ultimate', 'web', 'lacuerda', 'songsterr', 'chordify'].map((id) => ({
     id, nombre: id, dominio: '', activo: id !== 'chordify',
   }));
 
-  it('quien no tocó el orden pasa al nuevo; si lo cambió, se respeta', () => {
+  it('quien no tocó el orden usa el de fábrica; si lo cambió, se respeta', () => {
     expect(ponerSitiosAlDia(undefined)).toBe(SITIOS_INICIALES);
-    expect(ponerSitiosAlDia(viejos)).toBe(SITIOS_INICIALES);
-    expect(ponerSitiosAlDia([...viejos].reverse()).map((s) => s.id)).toEqual(viejos.map((s) => s.id).reverse());
-    expect(ponerSitiosAlDia(viejos.slice(0, 2)).map((s) => s.id).slice(0, 3)).toEqual(['lacuerda', 'cifraclub', 'ultimate']);
+    expect(ponerSitiosAlDia(anteriores)).toBe(SITIOS_INICIALES);
+    expect(ponerSitiosAlDia([...anteriores].reverse()).map((s) => s.id)).toEqual(anteriores.map((s) => s.id).reverse());
+    expect(ponerSitiosAlDia(anteriores.slice(0, 2)).map((s) => s.id)).toEqual([
+      'cifraclub', 'ultimate', 'lacuerda', 'songsterr', 'web', 'chordify',
+    ]);
   });
 
-  it('LaCuerda es solo para ver en el celular; Songsterr, siempre', () => {
-    expect(soloParaVer('lacuerda', 'Android Chrome Mobile Safari')).toBe(true);
-    expect(soloParaVer('lacuerda', 'Windows Chrome Safari')).toBe(false);
-    expect(soloParaVer('songsterr', 'Windows Chrome Safari')).toBe(true);
-    expect(soloParaVer('cifraclub', 'Android Chrome Mobile Safari')).toBe(false);
+  it('LaCuerda pide la versión para computadoras solo en el celular', () => {
+    expect(pideVersionPC('lacuerda', 'Android Chrome Mobile Safari')).toBe(true);
+    expect(pideVersionPC('lacuerda', 'Android Chrome Safari')).toBe(false);
+    expect(pideVersionPC('cifraclub', 'Android Chrome Mobile Safari')).toBe(false);
+    expect(soloParaVer('songsterr')).toBe(true);
   });
 
   it('arma la búsqueda limitada al sitio', () => {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { avisar } from '../avisos';
 import { convertirAcorde, type FormatoAcordes } from '../acordes/formatearAcorde';
-import { cambiarAjustes, limpiarDominio, SITIOS_INICIALES, soloParaVer, useAjustes, type Sitio } from '../datos/ajustes';
+import { cambiarAjustes, limpiarDominio, pideVersionPC, SITIOS_INICIALES, soloParaVer, useAjustes, type Sitio } from '../datos/ajustes';
 import { guardarTalCual, verTodas } from '../datos/repositorio';
 import {
   compararRespaldo, crearRespaldo, leerRespaldo, nombreDeArchivo, resolverRespaldo, type Comparacion, type Eleccion,
@@ -113,6 +113,7 @@ function Sitios({ sitios }: { sitios: Sitio[] }) {
             <span>
               {s.nombre}
               {soloParaVer(s.id) && <small> · solo ver, no deja copiar</small>}
+              {pideVersionPC(s.id) && <small> · para copiar, activá en Chrome ⋮ “Sitio para computadoras”</small>}
             </span>
           </label>
           {!deFabrica.has(s.id) && (
