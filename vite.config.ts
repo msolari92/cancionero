@@ -1,0 +1,41 @@
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+import { defineConfig } from 'vite';
+
+// La app se publica en https://USUARIO.github.io/cancionero/
+export default defineConfig({
+  base: '/cancionero/',
+  plugins: [
+    react(),
+    VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      injectRegister: false,
+      injectManifest: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'] },
+      manifest: {
+        id: '/cancionero/',
+        name: 'Cancionero',
+        short_name: 'Cancionero',
+        description: 'Mis canciones, listas para tocar',
+        lang: 'es-AR',
+        start_url: '/cancionero/',
+        scope: '/cancionero/',
+        display: 'standalone',
+        background_color: '#0c0c0e',
+        theme_color: '#0c0c0e',
+        icons: [
+          { src: 'icono-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icono-recortable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        share_target: {
+          action: '/cancionero/compartir',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: { title: 'title', text: 'text', url: 'url' },
+        },
+      },
+    }),
+  ],
+});
