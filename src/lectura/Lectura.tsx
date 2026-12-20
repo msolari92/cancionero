@@ -8,6 +8,7 @@ import { useCancion } from '../datos/useCanciones';
 import { ir, volver } from '../ruta';
 import { acomodar } from './acomodar';
 import { Hoja } from './Hoja';
+import { cuantasRepetidas } from './resumir';
 import { usePantallaEncendida } from './usePantallaEncendida';
 
 const LIMITE = { minimo: 9, maximo: 44 };
@@ -51,12 +52,15 @@ export function Lectura({ id }: { id: string }) {
   const cuerpo = cancion?.cuerpo;
   const lineas = useMemo(() => leerCuerpo(cuerpo ?? ''), [cuerpo]);
   const conPropuestos = useMemo(() => proponerAcordes(lineas), [lineas]);
+  const mostradas = (!vista.sinPropuestos && conPropuestos) || lineas;
+  const resumir = vista.resumir ?? ajustes.resumir;
+  const hayRepetidas = useMemo(() => cuantasRepetidas(mostradas, ajustes.formato) > 0, [mostradas, ajustes.formato]);
   useLayoutEffect(() => {
     if (!hoja.current || !medida.ancho || !medida.alto) return;
     const r = acomodar(hoja.current, { ...medida, minimo: ajustes.letraMinima, tam: vista.tam });
     tamActual.current = r.tam;
     hoja.current.dataset.entra = String(r.entra);
-  }, [cuerpo, medida, vista, ajustes.letraMinima, ajustes.formato]);
+  }, [cuerpo, medida, vista, resumir, ajustes.letraMinima, ajustes.formato]);
 
   // Agrandar o achicar con dos dedos
   useEffect(() => {
@@ -133,13 +137,14 @@ export function Lectura({ id }: { id: string }) {
       >
         <div className="hoja" ref={hoja}>
           <Hoja
-            lineas={(!vista.sinPropuestos && conPropuestos) || lineas}
+            lineas={mostradas}
             encabezado={encabezado}
             propuestos={conPropuestos && !vista.sinPropuestos}
             alAlternarPropuestos={alAlternarPropuestos}
             formato={ajustes.formato}
             tabsPlegadas={vista.tabsPlegadas}
             alPlegarTabs={alPlegarTabs}
+            resumir={resumir && hayRepetidas}
           />
         </div>
       </div>
@@ -154,15 +159,27 @@ export function Lectura({ id }: { id: string }) {
               <strong>{cancion.titulo}</strong>
               <span>{cancion.artista}</span>
             </div>
+            <button className="boton" onClick={() => ir(`/acordes/${id}`)}>
+              Acordes
+            </button>
             <button className="boton" onClick={() => ir(`/editar/${id}`)}>
               {cancion.revisar.length ? 'Revisar' : 'Editar'}
             </button>
           </header>
           <footer className="barra abajo">
-            {conPropuestos && (
-              <button className="boton entero" onClick={alAlternarPropuestos}>
-                {vista.sinPropuestos ? 'Mostrar' : 'Ocultar'} los acordes propuestos
-              </button>
+            {(conPropuestos || hayRepetidas) && (
+              <div className="entero opciones">
+                {conPropuestos && (
+                  <button className="boton ancho" onClick={alAlternarPropuestos}>
+                    {vista.sinPropuestos ? 'Mostrar' : 'Ocultar'} propuestos
+                  </button>
+                )}
+                {hayRepetidas && (
+                  <button className="boton ancho" onClick={() => cambiarVista({ resumir: !resumir })}>
+                    {resumir ? 'Mostrar todo' : 'Resumir estribillos'}
+                  </button>
+                )}
+              </div>
             )}
             <button className="boton" aria-label="Achicar la letra" onClick={() => cambiarVista({ tam: limitar(tamActual.current - 1) })}>
               A−

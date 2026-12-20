@@ -4,7 +4,8 @@ import type { FormatoAcordes } from '../acordes/formatearAcorde';
 import type { Linea } from '../cancion/cuerpo';
 import { tablaturas, type LineaDeTab } from './acomodar';
 import { medirEnPantalla } from './medir';
-import { armarBloques, partirAcordes, partirVerso, type Bloque } from './renglones';
+import { partirAcordes, partirVerso, type Bloque } from './renglones';
+import { estrofasDe } from './resumir';
 
 function Verso({ bloque, formato }: { bloque: Extract<Bloque, { tipo: 'letra' }>; formato: FormatoAcordes }) {
   if (!bloque.marcas.length) return <div className="linea">{bloque.texto.trim()}</div>;
@@ -60,10 +61,19 @@ interface Props {
   formato: FormatoAcordes;
   tabsPlegadas: boolean;
   alPlegarTabs: () => void;
+  /** Cambiar las partes repetidas por un renglón que las nombra. */
+  resumir: boolean;
 }
 
 function DibujoDeBloque({ bloque: b, formato, tabsPlegadas, alPlegarTabs }: Pick<Props, 'formato' | 'tabsPlegadas' | 'alPlegarTabs'> & { bloque: Bloque }) {
   switch (b.tipo) {
+    case 'repite':
+      return (
+        <div className="repite">
+          <span className="seccion">↻ {b.nombre}</span>
+          <span className="muestra">{b.muestra}</span>
+        </div>
+      );
     case 'vacia':
       return null;
     case 'seccion':
@@ -85,12 +95,8 @@ function DibujoDeBloque({ bloque: b, formato, tabsPlegadas, alPlegarTabs }: Pick
   }
 }
 
-export const Hoja = memo(function Hoja({ lineas, encabezado, propuestos, alAlternarPropuestos, ...resto }: Props) {
-  const estrofas: Bloque[][] = [[]];
-  for (const b of armarBloques(lineas, resto.formato)) {
-    if (b.tipo === 'vacia') estrofas.push([]);
-    else estrofas.at(-1)!.push(b);
-  }
+export const Hoja = memo(function Hoja({ lineas, encabezado, propuestos, alAlternarPropuestos, resumir, ...resto }: Props) {
+  const estrofas = estrofasDe(lineas, resto.formato, resumir);
   return (
     <>
       <div className="encabezado">

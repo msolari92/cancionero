@@ -5,6 +5,7 @@ import { iniciar } from './datos/repositorio';
 import { escucharInstalacion } from './instalar';
 import { iniciarNube } from './nube/cuenta';
 import { Lectura } from './lectura/Lectura';
+import { Acordes } from './pantallas/Acordes';
 import { Ajustes, useTema } from './pantallas/Ajustes';
 import { Editar } from './pantallas/Editar';
 import { Inicio } from './pantallas/Inicio';
@@ -20,6 +21,8 @@ function Pantalla() {
       return <Lectura key={id} id={id} />;
     case 'editar':
       return <Editar key={id} id={id} />;
+    case 'acordes':
+      return <Acordes key={id} id={id} />;
     case 'ajustes':
       return <Ajustes />;
     case 'papelera':

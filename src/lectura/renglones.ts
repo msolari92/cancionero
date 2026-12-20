@@ -146,7 +146,11 @@ export function acordesEnColumnas(l: { texto: string; marcas: Marca[] }, formato
   return salida;
 }
 
-export type Bloque = Exclude<Linea, { tipo: 'tab' }> | { tipo: 'tablatura'; lineas: LineaDeTab[] };
+export type Bloque =
+  | Exclude<Linea, { tipo: 'tab' }>
+  | { tipo: 'tablatura'; lineas: LineaDeTab[] }
+  /** Una parte que se repite igual, resumida en un renglón. */
+  | { tipo: 'repite'; nombre: string; muestra: string };
 
 /** Junta las cuerdas de cada tablatura (y los acordes que tenga encima) en un solo bloque. */
 export function armarBloques(lineas: Linea[], formato: FormatoAcordes): Bloque[] {

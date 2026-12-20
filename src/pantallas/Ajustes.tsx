@@ -85,6 +85,12 @@ export function Ajustes() {
         <p className="muestra" style={{ fontSize: a.letraMinima }}>
           Así se lee la letra más chica.
         </p>
+        <p className="chico">Estribillos que se repiten iguales:</p>
+        <Elegir
+          valor={a.resumir ? 'si' : 'no'}
+          opciones={[['no', 'Completos'], ['si', 'Resumidos']]}
+          alElegir={(v) => cambiarAjustes({ resumir: v === 'si' })}
+        />
       </section>
 
       <Sitios sitios={a.sitios} />

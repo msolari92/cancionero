@@ -141,6 +141,16 @@ function Formulario({ cancion }: { cancion: Cancion }) {
             spellCheck={false}
           />
         </label>
+        <button
+          type="button"
+          className="boton"
+          onClick={() => {
+            if (f.cuerpo !== convertirCuerpo(cancion.cuerpo, formato) && !confirm('Cambiaste la letra y no la guardaste. ¿Salir igual a corregir acordes?')) return;
+            ir(`/acordes/${cancion.id}`, true);
+          }}
+        >
+          Corregir acordes tocando la letra
+        </button>
         {conPropuestos && (
           <div className="propuesta">
             <p className="chico">Hay partes sin acordes. Puedo sumarles los propuestos para que los corrijas y queden guardados.</p>

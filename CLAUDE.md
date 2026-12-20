@@ -61,7 +61,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Si una estrofa o estribillo no tiene acordes y otra sección similar sí, proponer copiarlos verso por verso. En el camino rápido, mostrarlos ya puestos con un estilo distinto y poder ocultarlos con un toque.
 - Ya hecho: los propuestos se calculan al abrir la canción y **nunca se guardan en la letra**; se ven en celeste y subrayados. Se ocultan desde el encabezado o la barra, y se recuerda por canción y por dispositivo. En "Editar" se pueden sumar a la letra para corregirlos.
 - Cómo se elige la parte parecida: primero el mismo texto, después el mismo nombre de sección, después el largo en sílabas. Un puente o un estribillo con nombre no toma acordes de una estrofa.
-- Falta: agregar, mover o borrar un acorde tocando la sílaba.
+- Pantalla "Acordes" (desde la lectura o desde Editar): tocar una sílaba pone o cambia su acorde; ◀ ▶ lo mueven de sílaba libre en sílaba libre; Borrar y Deshacer. Cada cambio se guarda solo y reescribe únicamente ese renglón. Al corregir una parte con propuestos, los de esa parte pasan a la letra: lo que se ve es lo que se guarda.
 
 ## Formato de acordes (siempre, también después de cambiar el tono)
 
@@ -79,7 +79,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Columnas automáticas: 1 en celular vertical, 2 o más en tablet u horizontal.
 - "Ajustar a pantalla" busca la combinación de columnas y tamaño que muestre toda la canción, con un mínimo legible configurable (inicial: 13 en celular, 14 en tablet; la pantalla se usa cerca). Si no entra: una columna y scroll.
 - Agrandar o achicar con dos dedos. El ajuste se recuerda por canción y por dispositivo.
-- Opción para resumir estribillos repetidos, apagada al principio.
+- Opción para resumir estribillos repetidos, apagada al principio: en Ajustes para todas y en la barra para cada canción (se recuerda por dispositivo). Solo se resume una parte de dos versos o más con la misma letra que una anterior y sin acordes o con los mismos; queda un renglón "↻ Estribillo" con el comienzo.
 - Un acorde nunca se separa de su sílaba, tampoco al cortar una línea.
 - Tablaturas de 6 cuerdas en letra monoespaciada, sin cortes malos y plegables.
 - Tema oscuro por defecto y tema claro. Acordes bien contrastados. Botones grandes. La pantalla no se apaga.
@@ -128,12 +128,12 @@ npm run test:nube  # reglas de seguridad y sincronización contra el simulador d
 ### Dónde está cada cosa
 
 - `src/acordes/`: leer un acorde (latino o americano) y escribirlo con el formato elegido.
-- `src/cancion/`: cómo se guarda la letra. Es texto con los acordes entre corchetes, `[Lam]Luna de car[FA]tón`, y las partes entre llaves, `{Estribillo}`. `proponer.ts` completa las partes sin acordes y `silabas.ts` separa los versos en sílabas.
+- `src/cancion/`: cómo se guarda la letra. Es texto con los acordes entre corchetes, `[Lam]Luna de car[FA]tón`, y las partes entre llaves, `{Estribillo}`. `proponer.ts` completa las partes sin acordes, `silabas.ts` separa los versos en sílabas y `editarAcordes.ts` pone, mueve y borra acordes de a uno.
 - `src/importar/`: del texto pegado a una canción: limpiar la página, detectar acordes, deducir título.
 - `src/datos/`: guardado, búsqueda, ajustes y respaldo. Las pantallas usan solo `repositorio.ts` y no saben si hay sincronización.
 - `src/nube/`: ingreso con Google y sincronización. `sincronizador.ts` y `combinar.ts` deciden qué sube, qué baja y qué se conserva, sin saber nada de Firebase; `nubeFirestore.ts` y `firebase.ts` son lo único que lo usa, y se bajan aparte; `cuenta.ts` une todo.
-- `src/lectura/`: pantalla de lectura y "Ajustar a pantalla".
-- `src/pantallas/`: inicio, editar, ajustes, cuenta, papelera, pegar a mano y carga en tanda.
+- `src/lectura/`: pantalla de lectura, "Ajustar a pantalla" y `resumir.ts` (estribillos repetidos).
+- `src/pantallas/`: inicio, editar, acordes, ajustes, cuenta, papelera, pegar a mano y carga en tanda.
 - `src/sw.ts`: service worker: uso sin señal y Compartir.
 - `src/util/texto.ts`: comparar textos sin tildes ni mayúsculas.
 - `scripts/hacer-iconos.mjs`: dibuja los íconos de `public/`. Solo hace falta si cambia el dibujo.

@@ -16,6 +16,8 @@ export interface Ajustes {
   /** Tamaño más chico que puede elegir "Ajustar a pantalla". */
   letraMinima: number;
   sitios: Sitio[];
+  /** Cambiar los estribillos repetidos por un renglón. Cada canción puede tener lo suyo. */
+  resumir: boolean;
 }
 
 export const SITIOS_INICIALES: Sitio[] = [
@@ -81,6 +83,7 @@ function ajustesIniciales(): Ajustes {
     tema: 'oscuro',
     letraMinima: esTablet ? 14 : 13,
     sitios: SITIOS_INICIALES,
+    resumir: false,
   };
   const guardados = leerGuardado<Partial<Ajustes>>('ajustes', {});
   return { ...porDefecto, ...guardados, sitios: ponerSitiosAlDia(guardados.sitios) };
@@ -114,6 +117,8 @@ export interface Vista {
   tabsPlegadas: boolean;
   /** Ocultar los acordes propuestos para las partes que no los traían. */
   sinPropuestos?: boolean;
+  /** Resumir los estribillos repetidos en esta canción. Si no está, vale lo de Ajustes. */
+  resumir?: boolean;
 }
 
 export const verVista = (id: string): Vista =>
@@ -121,7 +126,7 @@ export const verVista = (id: string): Vista =>
 
 export function guardarVista(id: string, vista: Vista): void {
   const todas = leerGuardado<Record<string, Vista>>('vistas', {});
-  if (vista.tam === null && !vista.tabsPlegadas && !vista.sinPropuestos) delete todas[id];
+  if (vista.tam === null && !vista.tabsPlegadas && !vista.sinPropuestos && vista.resumir === undefined) delete todas[id];
   else todas[id] = vista;
   dejarGuardado('vistas', todas);
 }
