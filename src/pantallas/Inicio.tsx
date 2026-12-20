@@ -1,6 +1,6 @@
 /** Pantalla inicial: buscar, salir a los sitios y "Pegar y tocar". */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { enlaceDeBusqueda, guardarPendiente, useAjustes, verPendiente } from '../datos/ajustes';
+import { enlaceDeBusqueda, guardarPendiente, soloParaVer, useAjustes, verPendiente } from '../datos/ajustes';
 import { buscar } from '../datos/buscar';
 import { mirarPortapapeles } from '../datos/traer';
 import { useCanciones, useErrorAlGuardar } from '../datos/useCanciones';
@@ -176,8 +176,8 @@ export function Inicio() {
             <p>Todavía no guardaste canciones. Para traer la primera:</p>
             <ol>
               <li>Escribí el tema arriba.</li>
-              <li>Tocá uno de los sitios y abrí la canción.</li>
-              <li>Mantené apretado sobre la letra, “Seleccionar todo” y “Copiar”.</li>
+              <li>Tocá un sitio y abrí la canción. Los que dicen “solo ver” no dejan copiar.</li>
+              <li>Mantené apretado sobre el título de la canción, tocá “Seleccionar todo” y “Copiar”.</li>
               <li>Volvé acá y tocá “Pegar y tocar”.</li>
             </ol>
           </div>
@@ -205,6 +205,7 @@ export function Inicio() {
               }}
             >
               {s.nombre}
+              {soloParaVer(s.id) && <small>solo ver</small>}
             </a>
           ))}
         </div>

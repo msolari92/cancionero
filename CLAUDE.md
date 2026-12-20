@@ -38,6 +38,8 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Primero lo que está en el cancionero; un toque y se abre lista para tocar.
 - Siempre visibles, botones para buscar ese texto afuera: LaCuerda, Cifra Club, Ultimate Guitar, Songsterr y toda la web. Abren en el navegador **Google limitado a ese sitio** (elegido por la persona). Chordify es opcional y viene apagado.
 - En ajustes se pueden ordenar, apagar o agregar sitios.
+- Qué deja copiar cada sitio (visto en diciembre de 2026): Cifra Club y Ultimate Guitar, sí. LaCuerda bloquea la selección de texto en el celular y Songsterr dibuja la tablatura: llevan la etiqueta "solo ver". No agregar formas de saltear esos bloqueos.
+- Al copiar, conviene mantener apretado sobre el título: Cifra Club frena el menú encima de la letra.
 - Mostrar también recientes y favoritas.
 
 ## Traer una canción
@@ -49,6 +51,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - **Carga en tanda** (PC): pegar varias seguidas sin salir de la pantalla, con lista de pendientes.
 - **Camino completo:** vista previa editable con título, artista, tono, cejilla, enlace de origen y notas.
 - Se pega el texto, no el enlace. Puede venir la página entera: encontrar la canción, descartar el resto y dejar recuperar lo descartado. Si llega solo un enlace, explicar que hay que copiar el texto y ofrecer abrir la página.
+- En el celular, Cifra Club parte los renglones largos e intercala las mitades. Cada renglón verdadero empieza con un carácter invisible (U+200B): `unirPartidos` los vuelve a pegar.
 - Detectar líneas de acordes, conservar su posición exacta sobre las sílabas y reconocer secciones. **Conservar siempre el texto original pegado.**
 - Aceptar cifrado latino y americano, en mayúsculas o minúsculas. Cuidado con palabras de la letra que parecen acordes: "la", "si", "sol", "mi".
 - Si la canción ya existe, guardarla como otra versión y dejar elegir la preferida. Nunca pisar.

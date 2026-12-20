@@ -18,14 +18,30 @@ export interface Ajustes {
   sitios: Sitio[];
 }
 
+/** Primero los que dejan copiar el texto. */
 export const SITIOS_INICIALES: Sitio[] = [
-  { id: 'lacuerda', nombre: 'LaCuerda', dominio: 'lacuerda.net', activo: true },
   { id: 'cifraclub', nombre: 'Cifra Club', dominio: 'cifraclub.com', activo: true },
   { id: 'ultimate', nombre: 'Ultimate Guitar', dominio: 'ultimate-guitar.com', activo: true },
-  { id: 'songsterr', nombre: 'Songsterr', dominio: 'songsterr.com', activo: true },
   { id: 'web', nombre: 'Toda la web', dominio: '', activo: true },
+  { id: 'lacuerda', nombre: 'LaCuerda', dominio: 'lacuerda.net', activo: true },
+  { id: 'songsterr', nombre: 'Songsterr', dominio: 'songsterr.com', activo: true },
   { id: 'chordify', nombre: 'Chordify', dominio: 'chordify.net', activo: false },
 ];
+
+/**
+ * Sitios que sirven para mirar, pero no para traer la canción (visto en diciembre de 2026):
+ * Songsterr dibuja la tablatura y LaCuerda no deja seleccionar el texto en el celular.
+ */
+export function soloParaVer(id: string, navegador = navigator.userAgent): boolean {
+  return id === 'songsterr' || (id === 'lacuerda' && /Mobile/.test(navegador));
+}
+
+/** El orden que traía la primera versión. Quien no lo tocó pasa al nuevo. */
+const PRIMER_ORDEN = 'lacuerda+ cifraclub+ ultimate+ songsterr+ web+ chordify-';
+export function ponerSitiosAlDia(guardados: Sitio[] | undefined): Sitio[] {
+  if (!guardados || guardados.map((s) => s.id + (s.activo ? '+' : '-')).join(' ') === PRIMER_ORDEN) return SITIOS_INICIALES;
+  return [...guardados, ...SITIOS_INICIALES.filter((s) => !guardados.some((g) => g.id === s.id))];
+}
 
 /** Google limitado al sitio. La app nunca lee esas páginas: solo abre la búsqueda en el navegador. */
 export function enlaceDeBusqueda(sitio: Pick<Sitio, 'dominio'>, texto: string): string {
@@ -66,9 +82,7 @@ function ajustesIniciales(): Ajustes {
     sitios: SITIOS_INICIALES,
   };
   const guardados = leerGuardado<Partial<Ajustes>>('ajustes', {});
-  const sitios = guardados.sitios ?? SITIOS_INICIALES;
-  const nuevos = SITIOS_INICIALES.filter((s) => !sitios.some((g) => g.id === s.id));
-  return { ...porDefecto, ...guardados, sitios: [...sitios, ...nuevos] };
+  return { ...porDefecto, ...guardados, sitios: ponerSitiosAlDia(guardados.sitios) };
 }
 
 let ajustes: Ajustes | null = null;

@@ -5,6 +5,7 @@ import { leerSeccion } from '../src/cancion/secciones';
 import { importar, type CancionImportada, type Pistas } from '../src/importar/importar';
 import { CHORDPRO, CON_TABLATURA, LUNA, LUNA_AMERICANA, PAGINA_ENTERA, TRAMPOSA } from './inventadas';
 import { LARGA, PAGINA_LARGA } from './larga';
+import { CIFRA_CELULAR, CIFRA_PC, ULTIMATE_CELULAR, ULTIMATE_PC } from './sitios';
 
 function traer(texto: string, pistas?: Pistas): CancionImportada {
   const r = importar(texto, pistas);
@@ -234,6 +235,34 @@ describe('otros formatos', () => {
   });
 });
 
+describe('lo que se copia de cada sitio', () => {
+  it('Cifra Club en el celular: une los renglones partidos y queda igual que en la PC', () => {
+    expect(traer(CIFRA_CELULAR).cuerpo).toBe(traer(CIFRA_PC).cuerpo);
+  });
+
+  it.each([['celular', CIFRA_CELULAR], ['PC', CIFRA_PC]])('Cifra Club en %s: datos, partes y acordes', (_, pagina) => {
+    const c = traer(pagina);
+    expect(c).toMatchObject({ titulo: 'Patio de tiza', artista: 'Trío Ficticio', tono: 'A', revisar: [] });
+    const partes = lineasDe(c).flatMap((l) => (l.tipo === 'seccion' ? [l.texto] : []));
+    expect(partes).toEqual(['Intro', 'Parte 1', 'Pre-estribillo', 'Estribillo']);
+    // "ayer" empieza en la columna 31 y el FA#4 del renglón partido cae en la 29
+    const cortada = buscar(c, 'nadie borra');
+    expect('texto' in cortada && cortada.texto).toBe('nadie borra nunca lo que dije ayer');
+    expect('marcas' in cortada && cortada.marcas.map((m) => `${m.texto}@${m.col}`)).toEqual([
+      'D@1', 'D#°@17', 'A/E@21', 'F#4@28', 'F#@33',
+    ]);
+    expect(c.cuerpo).not.toMatch(/\[[()]\]|Composición|Ir al contenido/);
+    expect(lineasDe(c).at(-1)).toMatchObject({ texto: 'que la noche no termina' });
+  });
+
+  it.each([['celular', ULTIMATE_CELULAR], ['PC', ULTIMATE_PC]])('Ultimate Guitar en %s', (_, pagina) => {
+    const c = traer(pagina);
+    expect(c).toMatchObject({ titulo: 'Patio De Tiza', artista: 'Trio Ficticio', tono: 'G', cejilla: 2, revisar: [] });
+    expect(c.cuerpo.split('\n')[0]).toBe('{Estrofa 1}');
+    expect(lineasDe(c).at(-1)).toMatchObject({ texto: 'que la noche no termina' });
+  });
+});
+
 it('una página larga da la misma canción que el texto limpio, entera y con sus datos', () => {
   const c = traer(PAGINA_LARGA);
   expect(c).toMatchObject({ artista: 'Los Inventados', cejilla: 2, tono: 'Lam' });
@@ -243,7 +272,7 @@ it('una página larga da la misma canción que el texto limpio, entera y con sus
 });
 
 it('guardar y volver a leer el cuerpo da lo mismo', () => {
-  for (const texto of [LUNA, LUNA_AMERICANA, TRAMPOSA, PAGINA_ENTERA, CON_TABLATURA, CHORDPRO, LARGA]) {
+  for (const texto of [LUNA, LUNA_AMERICANA, TRAMPOSA, PAGINA_ENTERA, CON_TABLATURA, CHORDPRO, LARGA, CIFRA_CELULAR, ULTIMATE_CELULAR]) {
     const { cuerpo } = traer(texto);
     expect(escribirCuerpo(leerCuerpo(cuerpo))).toBe(cuerpo);
   }

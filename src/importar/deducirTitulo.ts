@@ -9,6 +9,8 @@ export interface PistasTitulo {
   busqueda?: string;
   artistasConocidos?: string[];
   primeraLetra?: string;
+  /** Cifra Club siempre empieza con "Ir al contenido", el título y el artista, en ese orden. */
+  esCifraClub?: boolean;
 }
 
 export interface TituloDeducido {
@@ -95,6 +97,13 @@ export function deducirTitulo(pistas: PistasTitulo): TituloDeducido {
 
   const candidatos: Candidato[] = [];
   if (tituloEscrito) candidatos.push({ titulo: tituloEscrito, artista: artistaEscrito, ordenSeguro: true, seguro: true });
+  if (pistas.esCifraClub) {
+    const i = antes.findIndex((l) => /^(?:ir al contenido|pular para o conteudo|skip to content)$/.test(normalizar(l)));
+    const [titulo, artista] = i < 0 ? [] : antes.slice(i + 1);
+    if (titulo && artista && !DATO.test(normalizar(artista))) {
+      candidatos.push({ titulo: limpiarRotulo(titulo), artista: limpiarRotulo(artista), ordenSeguro: true, seguro: true });
+    }
+  }
   const dePagina = pistas.tituloPagina ? partir(pistas.tituloPagina) : null;
   if (dePagina) candidatos.push(dePagina);
   candidatos.push(...partidas.filter((p) => !p.lejos).map((p) => p.c));

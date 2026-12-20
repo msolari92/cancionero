@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { avisar } from '../avisos';
 import { convertirAcorde, type FormatoAcordes } from '../acordes/formatearAcorde';
-import { cambiarAjustes, limpiarDominio, SITIOS_INICIALES, useAjustes, type Sitio } from '../datos/ajustes';
+import { cambiarAjustes, limpiarDominio, SITIOS_INICIALES, soloParaVer, useAjustes, type Sitio } from '../datos/ajustes';
 import { guardarTalCual, verTodas } from '../datos/repositorio';
 import {
   compararRespaldo, crearRespaldo, leerRespaldo, nombreDeArchivo, resolverRespaldo, type Comparacion, type Eleccion,
@@ -110,7 +110,10 @@ function Sitios({ sitios }: { sitios: Sitio[] }) {
               checked={s.activo}
               onChange={() => guardar(sitios.map((o) => (o.id === s.id ? { ...o, activo: !o.activo } : o)))}
             />
-            {s.nombre}
+            <span>
+              {s.nombre}
+              {soloParaVer(s.id) && <small> · solo ver, no deja copiar</small>}
+            </span>
           </label>
           {!deFabrica.has(s.id) && (
             <button className="boton" aria-label={`Quitar ${s.nombre}`} onClick={() => guardar(sitios.filter((o) => o.id !== s.id))}>

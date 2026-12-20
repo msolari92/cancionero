@@ -311,9 +311,17 @@ select:focus-visible {
 }
 
 .sitios .boton {
+  flex-direction: column;
   padding: 0 6px;
   font-size: 0.95rem;
   line-height: 1.1;
+}
+
+.sitios small,
+.sitio small {
+  color: var(--suave);
+  font-size: 0.75rem;
+  font-weight: 400;
 }
 
 /* Con la pantalla muy baja (celular acostado), todo se desplaza junto */

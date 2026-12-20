@@ -24,7 +24,7 @@ export type Linea =
   | { tipo: 'letra'; texto: string; marcas: Marca[] };
 
 const NOTA_SUELTA =
-  /^(?:\|+:?|:?\|+|[-–—]+>?|\/+|%|\.{2,}|…|\*+|~+|>+|→|:|,|\+|x|\(?x\s?\d+\)?|\(?\d+\s?x\)?|\(?\d+|\(?bis\)?|\(?n\.?\s?c\.?\)?|\(?veces\)?)$/i;
+  /^(?:[()]|\|+:?|:?\|+|[-–—]+>?|\/+|%|\.{2,}|…|\*+|~+|>+|→|:|,|\+|x|\(?x\s?\d+\)?|\(?\d+\s?x\)?|\(?\d+|\(?bis\)?|\(?n\.?\s?c\.?\)?|\(?veces\)?)$/i;
 
 /** Marcas que acompañan a los acordes sin serlo: "|", "x2", "(bis)". */
 export function esNotaSuelta(texto: string): boolean {

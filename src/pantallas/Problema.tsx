@@ -8,13 +8,14 @@ export function CartelProblema({ problema, alCerrar }: { problema: Problema; alC
       {problema.tipo === 'vacio' && (
         <>
           <h2>No hay nada copiado</h2>
-          <p>Entrá a la página de la canción, mantené apretado sobre la letra, tocá “Seleccionar todo” y después “Copiar”.</p>
+          <p>Entrá a la página de la canción, mantené apretado sobre el título, tocá “Seleccionar todo” y después “Copiar”.</p>
+          <p className="chico">Si el sitio no te deja, probá con Cifra Club o Ultimate Guitar.</p>
         </>
       )}
       {problema.tipo === 'enlace' && (
         <>
           <h2>Copiaste el enlace, no la canción</h2>
-          <p>Abrí la página, mantené apretado sobre la letra, tocá “Seleccionar todo” y después “Copiar” o “Compartir → Cancionero”.</p>
+          <p>Abrí la página, mantené apretado sobre el título, tocá “Seleccionar todo” y después “Copiar” o “Compartir → Cancionero”.</p>
           <p className="chico">{problema.enlace}</p>
           <a className="boton principal" href={problema.enlace} target="_blank" rel="noopener noreferrer" onClick={alCerrar}>
             Abrir esa página

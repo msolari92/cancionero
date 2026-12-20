@@ -15,6 +15,7 @@ const FIN = new RegExp(
     '^(?:tambien )?te pueden? (?:interesar|gustar)$',
     'copyright', 'todos los derechos reservados', 'all rights reserved', 'politica de privacidad', 'privacy policy',
     'terminos (?:y condiciones|de uso|de servicio)', 'related (?:songs|tabs|artists)', '^more (?:songs|versions|tabs)',
+    '^please rate this tab$', '^(?:composicion|composicao) ', '^esta informacion es incorrecta$',
     '^acordes (?:usados|utilizados)', '^(?:publicado|enviado|subido|transcrito) por\\b',
   ].join('|'),
 );
@@ -22,7 +23,7 @@ const FIN = new RegExp(
 /** Ruido que puede aparecer en cualquier parte, también en el medio de la canción. */
 const RUIDO = new RegExp(
   [
-    '^https? ', '^www ', '\\bcookies\\b', '^inicia(?:r)? sesion', '^registr(?:arse|ate)', '^crear (?:una )?cuenta',
+    '^https? ', '^www ', '^(?:ir al contenido|skip to content|pular para o conteudo)$', '^x$', '\\bcookies\\b', '^inicia(?:r)? sesion', '^registr(?:arse|ate)', '^crear (?:una )?cuenta',
     '^olvidaste tu contrasena', '^suscri(?:bite|bete|birse)',
     '^(?:publicidad|anuncio|advertisement|continua despues de la publicidad)$', '^cerrar (?:el |la )?(?:anuncio|publicidad)',
     '^(?:descarga|baja|descargar|bajate) (?:la|nuestra) app', 'app store', 'google play',
@@ -41,7 +42,7 @@ const MENU = new Set(
     'tamano de letra|tamano|siguiente|anterior|metronomo|afinador|video|videos|simplificar|simplificada|me gusta|ayuda|' +
     'contacto|herramientas|opciones|ver mas|ver menos|ver todo|ver todos|generos|academia|foro|noticias|entrar|principal|' +
     'version|versiones|dificultad|restaurar|sostenidos|bemoles|aa|chords|lyrics|guitar|bass|drums|print|share|save|search|' +
-    'songs|artists|font size|chordify|repertorio|agregar al repertorio|anadir a favoritos|agregar a favoritos'
+    'songs|artists|font size|chordify|listen|pdf|transpose|add to favorites|repertorio|agregar al repertorio|anadir a favoritos|agregar a favoritos'
   ).split('|'),
 );
 
@@ -98,7 +99,11 @@ export interface Ubicacion {
 /** Listas de acordes sueltos, uno por renglón: son el diccionario de la página, no la canción. */
 function acordesDeDiccionario(lineas: LineaDetectada[]): Set<number> {
   const suelta = lineas.map(
-    (l, i) => l.tipo === 'acordes' && l.marcas.length === 1 && !!leerAcorde(l.texto.trim()) && lineas[i + 1]?.tipo !== 'letra',
+    (l, i) =>
+      l.tipo === 'acordes' &&
+      l.marcas.length === 1 &&
+      !!leerAcorde(l.texto.trim()) &&
+      (lineas[i + 1]?.tipo !== 'letra' || esRuido(lineas[i + 1]!.texto)),
   );
   const ignoradas = new Set<number>();
   for (let i = 0; i < lineas.length; i++) {
@@ -108,7 +113,8 @@ function acordesDeDiccionario(lineas: LineaDetectada[]): Set<number> {
     for (; j < lineas.length && (suelta[j] || lineas[j]!.tipo === 'vacia'); j++) if (suelta[j]) grupo.push(j);
     let previa = i - 1;
     while (previa >= 0 && lineas[previa]!.tipo === 'vacia') previa--;
-    if (grupo.length >= 3 && lineas[previa]?.tipo !== 'seccion') grupo.forEach((g) => ignoradas.add(g));
+    const conRotulo = /^(?:chords|acordes)\b/.test(normalizar(lineas[previa]?.texto ?? ''));
+    if ((grupo.length >= 3 || conRotulo) && lineas[previa]?.tipo !== 'seccion') grupo.forEach((g) => ignoradas.add(g));
     i = j - 1;
   }
   return ignoradas;

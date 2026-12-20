@@ -13,15 +13,19 @@ const TRADUCCIONES: Record<string, string> = {
   outro: 'Final',
   ending: 'Final',
   'primeira parte': 'Parte 1',
+  'primera parte': 'Parte 1',
   'segunda parte': 'Parte 2',
   'terceira parte': 'Parte 3',
+  'tercera parte': 'Parte 3',
+  'cuarta parte': 'Parte 4',
+  'quarta parte': 'Parte 4',
 };
 
 const NOMBRES = [
   'intro(?:duccion|duction)?', 'estrofas?', 'versos?', 'verse', 'estribillos?', 'coros?', 'chorus', 'refrao',
   'pre[ -]?coro', 'pre[ -]?estribillo', 'pre[ -]?chorus', 'pre[ -]?refrao', 'puente', 'bridge', 'ponte', 'solo',
   'riff', 'punteo', 'arreglo', 'interludio', 'interlude', 'instrumental', 'final', 'outro', 'ending', 'coda',
-  '(?:primeir|segund|terceir)a parte', 'parte', 'arpegio', 'base',
+  '(?:primeir|primer|segund|terceir|tercer|cuart|quart)a parte', 'parte', 'arpegio', 'base',
 ].join('|');
 
 const PATRON = new RegExp(

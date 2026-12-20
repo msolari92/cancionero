@@ -37,9 +37,51 @@ export interface Pistas {
   artistasConocidos?: string[];
 }
 
+const INVISIBLE = '\u200b';
+const esDeCifraClub = (lineas: string[]) => lineas.filter((l) => l.startsWith(INVISIBLE)).length >= 4;
+const esTrozoDeAcordes = (linea: string) =>
+  /^\s*\(?\s*[A-G]/.test(linea) &&
+  linea.trim().split(/\s+/).every((p) => leerAcorde(p) || leerAcorde(p.replace(/^\(|\)$/g, '')) || /^[()|]+$/.test(p));
+
+/**
+ * En el celular, Cifra Club parte los renglones largos e intercala las mitades: acordes, letra, acordes, letra.
+ * Cada renglón verdadero empieza con un carácter invisible; el que no lo tiene es la continuación
+ * de uno anterior. Pegadas de nuevo, cada acorde vuelve a su columna original.
+ */
+function unirPartidos(lineas: string[]): string[] {
+  if (!esDeCifraClub(lineas)) return lineas;
+  const salida: string[] = [];
+  let acordes = -1;
+  let letra = -1;
+  for (const l of lineas) {
+    const contenido = l.replaceAll(INVISIBLE, '');
+    const deAcordes = esTrozoDeAcordes(contenido);
+    if (!l.startsWith(INVISIBLE) && contenido.trim()) {
+      const destino = deAcordes ? acordes : letra;
+      if (destino >= 0) {
+        salida[destino] += contenido;
+        continue;
+      }
+    }
+    salida.push(contenido);
+    const i = salida.length - 1;
+    if (!l.startsWith(INVISIBLE)) acordes = letra = -1;
+    else if (deAcordes) {
+      acordes = i;
+      letra = -1;
+    } else {
+      if (acordes !== i - 1) acordes = -1;
+      letra = i;
+    }
+  }
+  return salida;
+}
+
 function prepararLineas(crudo: string): string[] {
-  const lineas = crudo
-    .replace(/\r\n?/g, '\n')
+  const lineas = unirPartidos(crudo.replace(/\r\n?/g, '\n').split('\n'))
+    .join('\n')
+    // Ultimate Guitar en la PC pega los datos: "Tuning: E A D G B EKey: GCapo: 2nd fret"
+    .replace(/([A-G][#b]?m?)(?=(?:Key|Capo): )/g, '$1\n')
     .replace(/[\u200b-\u200d\ufeff\u00ad]/g, '')
     .replace(/[\u00a0\u2000-\u200a\u202f\u3000]/g, ' ')
     .split('\n')
@@ -129,7 +171,7 @@ function leerConCorchetes(crudas: string[]): Leido {
   return r;
 }
 
-const SOLO_SIGNOS = /^[|\-–—:./~>*%,+…→\s]+$/;
+const SOLO_SIGNOS = /^[()|\-–—:./~>*%,+…→\s]+$/;
 const sinCorchetes = (t: string) => t.replace(/[[{]/g, '(').replace(/[\]}]/g, ')');
 
 /** Saca la sangría común a los acordes y la letra, sin cambiar dónde cae cada acorde. */
@@ -269,7 +311,12 @@ export function importar(crudo: string, pistas: Pistas = {}): Resultado {
   if (!cuerpo.trim()) return { tipo: 'vacio' };
 
   const letras = unidas.flatMap((l) => (l.tipo === 'letra' && l.texto.trim() ? [l.texto.trim()] : []));
-  const nombre = deducirTitulo({ ...pistas, antes: antes.split('\n'), primeraLetra: letras.find((t) => t.length > 2) });
+  const nombre = deducirTitulo({
+    ...pistas,
+    antes: antes.split('\n'),
+    primeraLetra: letras.find((t) => t.length > 2),
+    esCifraClub: esDeCifraClub(texto.split('\n')),
+  });
   if (leido.titulo) {
     nombre.titulo = leido.titulo;
     nombre.dudaTitulo = false;
