@@ -2,11 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { avisar } from '../avisos';
 import { dejarGuardado, enlaceDeBusqueda, leerGuardado, useAjustes } from '../datos/ajustes';
+import { cualTachar } from '../datos/pendientes';
 import { borrar, type Guardada } from '../datos/repositorio';
 import { traerTexto, type Traida } from '../datos/traer';
 import { useCanciones } from '../datos/useCanciones';
 import { ir } from '../ruta';
-import { parecido } from '../util/texto';
 import { Pagina } from './Simples';
 
 type Problema = Exclude<Traida, { tipo: 'lista' }>;
@@ -45,9 +45,8 @@ export function Tanda() {
     setActual('');
     // Se tacha de la lista el tema que se acaba de traer
     guardarPendientes((l) => {
-      const notas = l.map((p) => Math.max(parecido(p, titulo), parecido(p, `${titulo} ${artista}`)));
-      const mejor = notas.indexOf(Math.max(...notas));
-      return mejor >= 0 && notas[mejor]! >= 0.7 ? l.filter((_, i) => i !== mejor) : l;
+      const cual = cualTachar(l, titulo, artista);
+      return cual >= 0 ? l.filter((_, i) => i !== cual) : l;
     });
   }, []);
 
@@ -185,7 +184,7 @@ export function Tanda() {
               value={nuevos}
               onChange={(e) => setNuevos(e.target.value)}
               rows={3}
-              placeholder="Los temas que querés traer, uno por renglón"
+              placeholder={'Los temas que querés traer, uno por renglón:\nTema - Artista'}
               aria-label="Temas pendientes, uno por renglón"
             />
             <button className="boton" disabled={!nuevos.trim()}>

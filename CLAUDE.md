@@ -48,7 +48,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Si el navegador no deja leer el portapapeles: cuadro grande para pegar a mano.
 - **Camino más corto:** Compartir → Cancionero. `share_target` con POST atendido por el service worker (el texto es largo y GitHub Pages no procesa POST).
 - Al volver después de un botón de búsqueda: recordar qué tema se buscaba y, si el navegador lo permite, detectar lo copiado y ofrecer "Tocar lo que copiaste".
-- **Carga en tanda** (PC): pegar varias seguidas sin salir de la pantalla, con lista de pendientes.
+- **Carga en tanda** (PC): pegar varias seguidas sin salir de la pantalla, con lista de pendientes. Cada pendiente se anota como "Tema - Artista" y se tacha por el título (`pendientes.ts`).
 - **Camino completo:** vista previa editable con título, artista, tono, cejilla, enlace de origen y notas.
 - Se pega el texto, no el enlace. Puede venir la página entera: encontrar la canción, descartar el resto y dejar recuperar lo descartado. Si llega solo un enlace, explicar que hay que copiar el texto y ofrecer abrir la página.
 - En el celular, Cifra Club parte los renglones largos e intercala las mitades. Cada renglón verdadero empieza con un carácter invisible (U+200B): `unirPartidos` los vuelve a pegar. Las tablaturas y el pie de la página no traen esa marca y nunca se pegan a nada.

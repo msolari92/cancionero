@@ -143,7 +143,12 @@ export function deducirTitulo(pistas: PistasTitulo): TituloDeducido {
     const alReves = { ...c, titulo: c.artista, artista: c.titulo };
     if (conocidos.has(normalizar(c.artista))) return c;
     if (conocidos.has(normalizar(c.titulo))) return alReves;
-    if (busqueda && parecido(c.artista, busqueda) > Math.max(parecido(c.titulo, busqueda), 0.7)) return alReves;
+    // Buscado como "Tema - Artista": el orden ya está dicho
+    const [tema, quien] = busqueda.split(/\s+[-–—]\s+/);
+    if (tema && quien) return parecido(c.artista, tema) > parecido(c.titulo, tema) ? alReves : c;
+    // Se buscaron los dos juntos: no dice cuál es cuál, aunque el artista tenga el nombre más largo
+    if (parecido(`${c.titulo} ${c.artista}`, busqueda) >= 0.9) return c;
+    if (parecido(c.artista, busqueda) > Math.max(parecido(c.titulo, busqueda), 0.7)) return alReves;
     return c;
   };
 
