@@ -130,7 +130,7 @@ function Formulario({ cancion }: { cancion: Cancion }) {
           Letra y acordes
           <small>
             Cada acorde va entre corchetes, justo antes de la sílaba: <code>[Lam]Luna de car[FA]tón</code>. Las partes, entre llaves:{' '}
-            <code>{'{Estribillo}'}</code>.
+            <code>{'{Estribillo}'}</code>. Los comentarios, que se ven en gris y sin acordes, empiezan con <code>&gt;</code>.
           </small>
           <textarea
             className="cuerpo"

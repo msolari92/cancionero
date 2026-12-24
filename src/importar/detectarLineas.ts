@@ -3,7 +3,7 @@ import { leerAcorde, type Sistema } from '../acordes/leerAcorde';
 import { esNotaSuelta, esTablatura, type Marca } from '../cancion/cuerpo';
 import { leerSeccion } from '../cancion/secciones';
 
-export type TipoLinea = 'vacia' | 'acordes' | 'letra' | 'tab' | 'seccion' | 'diagrama';
+export type TipoLinea = 'vacia' | 'acordes' | 'letra' | 'tab' | 'seccion' | 'diagrama' | 'comentario';
 
 export interface LineaDetectada {
   tipo: TipoLinea;

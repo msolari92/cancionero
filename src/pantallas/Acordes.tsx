@@ -221,6 +221,8 @@ function Renglon({ linea: l, formato, elegida, alTocar }: PropsRenglon) {
       return <div className="seccion">{l.texto}</div>;
     case 'tab':
       return <pre className="ed-tab">{l.texto}</pre>;
+    case 'comentario':
+      return <p className="comentario">{l.texto}</p>;
     case 'acordes': {
       const piezas = [
         ...l.marcas.map((m) => ({ col: m.col, marca: m as Marca | undefined, texto: convertirAcorde(m.texto, formato) })),

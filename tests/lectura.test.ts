@@ -90,3 +90,11 @@ describe('tablaturas', () => {
     expect(acordesEnColumnas({ texto: '', marcas: [{ col: 0, texto: 'F#m7' }, { col: 3, texto: 'G' }] }, FORMATO_INICIAL)).toBe('Fa#m7 SOL');
   });
 });
+
+describe('comentarios', () => {
+  it('los renglones cortos de un comentario se leen como un párrafo', () => {
+    const bloques = armarBloques(leerCuerpo('> Luego\n> Viene la segunda parte\n> Del riff. Ojo\n> Que el LAm va\n> Con bajo\n[Lam]Luna'), FORMATO_INICIAL);
+    expect(bloques[0]).toEqual({ tipo: 'comentario', texto: 'Luego viene la segunda parte del riff. Ojo que el LAm va con bajo' });
+    expect(bloques[1]).toMatchObject({ tipo: 'letra', texto: 'Luna' });
+  });
+});

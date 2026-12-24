@@ -5,7 +5,7 @@
  *   [FA]Quedate un rato [SOL]más
  *
  * El acorde va entre corchetes justo antes de la letra donde suena. Las secciones van entre llaves.
- * Las tablaturas quedan tal cual.
+ * Las tablaturas quedan tal cual. Los comentarios de quien escribió los acordes empiezan con "> ".
  */
 import { convertirAcorde, type FormatoAcordes } from '../acordes/formatearAcorde';
 
@@ -22,6 +22,8 @@ export type Linea =
   | { tipo: 'vacia' }
   | { tipo: 'seccion'; texto: string }
   | { tipo: 'tab'; texto: string }
+  /** Explicación de quien pasó los acordes ("el riff va así"): no es letra y no lleva acordes. */
+  | { tipo: 'comentario'; texto: string }
   | { tipo: 'acordes'; texto: string; marcas: Marca[] }
   | { tipo: 'letra'; texto: string; marcas: Marca[] };
 
@@ -66,6 +68,8 @@ export function escribirCuerpo(lineas: Linea[]): string {
           return `{${l.texto}}`;
         case 'tab':
           return l.texto;
+        case 'comentario':
+          return `> ${l.texto}`.trimEnd();
         default:
           return escribirLinea(l.texto, l.marcas).trimEnd();
       }
@@ -81,6 +85,8 @@ export function leerLinea(cruda: string): Linea {
   const seccion = /^\s*\{([^{}]+)\}$/.exec(linea);
   if (seccion) return { tipo: 'seccion', texto: seccion[1]!.trim() };
   if (esTablatura(linea)) return { tipo: 'tab', texto: linea };
+  const comentario = /^\s*>\s?(.*)$/.exec(linea);
+  if (comentario) return { tipo: 'comentario', texto: comentario[1]!.trim() };
 
   let texto = '';
   const marcas: Marca[] = [];

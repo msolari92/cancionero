@@ -5,7 +5,8 @@ import { leerSeccion } from '../src/cancion/secciones';
 import { importar, type CancionImportada, type Pistas } from '../src/importar/importar';
 import { CHORDPRO, CON_TABLATURA, LUNA, LUNA_AMERICANA, PAGINA_ENTERA, TRAMPOSA } from './inventadas';
 import { LARGA, PAGINA_LARGA } from './larga';
-import { CIFRA_CELULAR, CIFRA_PC, LACUERDA_PC, ULTIMATE_CELULAR, ULTIMATE_PC } from './sitios';
+import { proponerAcordes } from '../src/cancion/proponer';
+import { CIFRA_CELULAR, CIFRA_CON_COMENTARIOS, CIFRA_PC, LACUERDA_PC, ULTIMATE_CELULAR, ULTIMATE_PC } from './sitios';
 
 function traer(texto: string, pistas?: Pistas): CancionImportada {
   const r = importar(texto, pistas);
@@ -269,6 +270,69 @@ describe('lo que se copia de cada sitio', () => {
     expect(c).toMatchObject({ titulo: 'Patio De Tiza', artista: 'Trio Ficticio', tono: 'G', cejilla: 2, revisar: [] });
     expect(c.cuerpo.split('\n')[0]).toBe('{Estrofa 1}');
     expect(lineasDe(c).at(-1)).toMatchObject({ texto: 'que la noche no termina' });
+  });
+});
+
+describe('comentarios de quien pasó los acordes', () => {
+  it('Cifra Club en el celular: los comentarios quedan aparte, las tablaturas enteras y la canción completa', () => {
+    const c = traer(CIFRA_CON_COMENTARIOS);
+    expect(c).toMatchObject({ titulo: 'Barco de papel', artista: 'Los Ficticios', tono: 'Am', revisar: [] });
+    const lineas = lineasDe(c);
+    expect(lineas.flatMap((l) => (l.tipo === 'comentario' ? [l.texto] : []))).toEqual([
+      'Esta es la figura que hace',
+      'En la intro',
+      'Este arpegio que al final hace',
+      'Un LAm. se repite durante 3',
+      'Compases',
+      'Y cierra la intro así',
+      'Aclaración',
+      'La parte del riff se toca',
+      'Muteando las cuerdas',
+      'Luego sigue el solo que tiene esta base',
+      'Y repite hasta el final',
+    ]);
+    // Cada cuerda en su renglón: la tablatura no se pega al texto de arriba
+    expect(lineas.filter((l) => l.tipo === 'tab')).toHaveLength(12);
+    expect(c.cuerpo).not.toMatch(/intro *[EBGDA]\||cuerdas *[EBGDA]\|/);
+    // El final sin acordes, en renglones cortos, no se pierde
+    expect(lineas.at(-1)).toMatchObject({ tipo: 'letra', texto: 'dónde fue' });
+    expect(c.cuerpo).not.toMatch(/Composición|Ir al contenido/);
+  });
+
+  it('la parte final recibe los acordes de los versos que repite, y los versos nuevos quedan sin acordes', () => {
+    const lineas = proponerAcordes(lineasDe(traer(CIFRA_CON_COMENTARIOS)))!;
+    const final = lineas.slice(lineas.findLastIndex((l) => l.tipo === 'vacia') + 1);
+    expect(final.map((l) => debajo(l))).toEqual([
+      ['Am:a l'],
+      ['Am/G:o l', 'F:esq'],
+      [],
+      [],
+      [],
+      ['Am:El ', 'Am/G:per', 'F:lo '],
+      [],
+      ['E7:po'],
+      [],
+    ]);
+    expect(lineas.some((l) => l.tipo === 'comentario' && 'marcas' in l)).toBe(false);
+  });
+
+  it('una letra que habla de guitarras sigue siendo letra', () => {
+    const c = traer(`Lam            FA
+Toco la guitarra en el bar
+DO              SOL
+con las cuerdas gastadas
+
+Siempre la misma versión
+de la historia que contás
+bajo la lluvia de la plaza
+y nadie me escucha tocar`);
+    expect(lineasDe(c).filter((l) => l.tipo === 'comentario')).toEqual([]);
+  });
+
+  it('los renglones con "> " son comentarios y se guardan así', () => {
+    const cuerpo = '> Rasgueo: abajo, abajo, arriba\n[Lam]Luna de car[FA]tón';
+    expect(leerCuerpo(cuerpo)[0]).toEqual({ tipo: 'comentario', texto: 'Rasgueo: abajo, abajo, arriba' });
+    expect(escribirCuerpo(leerCuerpo(cuerpo))).toBe(cuerpo);
   });
 });
 

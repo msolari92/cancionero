@@ -1,10 +1,12 @@
 /** Del texto pegado o compartido a una canción lista para tocar. Siempre por este camino. */
 import { leerAcorde } from '../acordes/leerAcorde';
 import { escribirCuerpo, leerLinea, type Linea, type Marca } from '../cancion/cuerpo';
+import { esTablatura } from '../cancion/cuerpo';
 import { leerSeccion } from '../cancion/secciones';
+import { marcarComentarios } from './comentarios';
 import { deducirTitulo } from './deducirTitulo';
 import { detectarLineas, type LineaDetectada } from './detectarLineas';
-import { esDescartable, ubicarCancion } from './limpiarPagina';
+import { esDescartable, esFin, ubicarCancion } from './limpiarPagina';
 
 export type Duda = 'titulo' | 'artista' | 'acordes' | 'sin-acordes';
 
@@ -56,6 +58,12 @@ function unirPartidos(lineas: string[]): string[] {
   for (const l of lineas) {
     const contenido = l.replaceAll(INVISIBLE, '');
     const deAcordes = esTrozoDeAcordes(contenido);
+    // Las tablaturas y el pie de la página no traen la marca, pero no son la continuación de nada
+    if (!l.startsWith(INVISIBLE) && (esTablatura(contenido) || esFin(contenido))) {
+      salida.push(contenido);
+      acordes = letra = -1;
+      continue;
+    }
     if (!l.startsWith(INVISIBLE) && contenido.trim()) {
       const destino = deAcordes ? acordes : letra;
       if (destino >= 0) {
@@ -194,6 +202,9 @@ function unir(lineas: LineaDetectada[]): Linea[] {
       case 'tab':
         salida.push({ tipo: 'tab', texto: l.texto });
         break;
+      case 'comentario':
+        salida.push({ tipo: 'comentario', texto: sinCorchetes(l.texto.trim()) });
+        break;
       case 'seccion':
         salida.push({ tipo: 'seccion', texto: sinCorchetes(l.texto) });
         break;
@@ -242,7 +253,7 @@ interface Dato {
 
 function leerDato(l: LineaDetectada, siguiente: LineaDetectada | undefined): Dato | null {
   const t = l.texto.trim();
-  if (l.tipo !== 'letra' || l.marcas.length || t.length > 70) return null;
+  if ((l.tipo !== 'letra' && l.tipo !== 'comentario') || l.marcas.length || t.length > 70) return null;
   const dato: Dato = { tono: '', cejilla: 0 };
   let hay = SIN_CEJILLA.test(t);
   const tono = TONO.exec(t);
@@ -278,7 +289,7 @@ export function importar(crudo: string, pistas: Pistas = {}): Resultado {
   const leido: Leido = tieneAcordesEntreCorchetes(crudas)
     ? leerConCorchetes(crudas)
     : { lineas: detectarLineas(crudas), titulo: '', artista: '', tono: '', cejilla: 0 };
-  const { lineas } = leido;
+  const lineas = marcarComentarios(leido.lineas);
   // La letra que ya trae sus acordes encima cuenta como acordes para ubicar la canción
   const paraUbicar = lineas.map((l) => (l.tipo === 'letra' && l.marcas.length ? { ...l, tipo: 'acordes' as const } : l));
   const lugar = ubicarCancion(paraUbicar, pistas.busqueda) ?? { inicio: 0, fin: lineas.length - 1, conAcordes: false };
@@ -362,7 +373,7 @@ export function leerEditado(texto: string): string {
     sueltas = [];
   };
   for (const cruda of prepararLineas(texto)) {
-    if (/\[[^[\]]+\]|\{[^{}]+\}/.test(cruda)) {
+    if (/\[[^[\]]+\]|\{[^{}]+\}|^\s*>/.test(cruda)) {
       cerrar();
       salida.push(leerLinea(cruda));
     } else sueltas.push(cruda);

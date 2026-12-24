@@ -259,3 +259,81 @@ Luna de cartón
 [Patio de tiza chords][Patio de tiza cifra]
 © LaCuerda.net · aviso legal · privacidad · es · en · pt · contacto
 `;
+
+/**
+ * Cifra Club en el celular, con las explicaciones de quien pasó los acordes metidas en la canción,
+ * tablaturas sin la marca invisible y una parte final que repite versos cortados de otra manera.
+ */
+export const CIFRA_CON_COMENTARIOS = conInvisibles(`Ir al contenido
+
+Barco de papel
+Los Ficticios
+
+
+
+
+Tono: Am
+^Esta es la figura que hace
+^En la intro
+E|---------3----------0---|
+B|--------3-----------1---|
+G|-------2------------2---|
+D|-0--2-3---3-2-------2---|
+A|-------------3-2-0--0---|
+E|------------------------|
+
+^Este arpegio que al final hace
+^Un LAm. se repite durante 3
+^Compases
+
+Y cierra la intro así
+E|----------0-------------|
+B|----------1-------------|
+G|----2-----2------2------|
+D|-2-3------2-------3-2-0-|
+A|----------0-------------|
+E|------------------------|
+
+^Aclaración
+^La parte del riff se toca
+^Muteando las cuerdas
+
+^[Primera Parte]
+^  Doblé un barco de papel
+^  y lo largué por la vereda
+^   Am        Am/G
+^  La lluvia lo llevó
+^          F
+^  hasta la esquina de la plaza
+
+^[Segunda Parte]
+^  Ahora vuelvo cada tarde
+^  a mirar la misma zanja
+^  Am          Am/G
+^   El agua no perdona
+^ F
+^   lo que flota en la corriente
+^           E7
+^   nadie supo dónde fue
+
+^Luego sigue el solo que tiene esta 
+base
+
+^( Am  Am/G  F  E7 )
+
+^ Y repite hasta el final
+
+^[Riff]
+^  Doblé un barco de papel
+^  y lo largué por la vereda
+
+^  La lluvia
+^  lo llevó hasta la esquina
+^  de la plaza
+^  Un barco nuevo
+^  sale cada día
+^  El agua no perdona lo que
+^  flota en la corriente
+^  Nadie supo
+^  dónde fue
+${PIE_CIFRA}`);

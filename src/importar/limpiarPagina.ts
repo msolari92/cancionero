@@ -99,7 +99,18 @@ function sonVersosCortos(lineas: LineaDetectada[], p: Parrafo): boolean {
 
 /** La letra puede seguir acá. */
 function sigue(l: LineaDetectada): boolean {
-  return l.tipo === 'seccion' || (l.tipo === 'letra' && !esDescartable(l.texto) && l.texto.trim().length <= 110);
+  return (
+    l.tipo === 'seccion' ||
+    l.tipo === 'comentario' ||
+    (l.tipo === 'letra' && !esDescartable(l.texto) && l.texto.trim().length <= 110)
+  );
+}
+
+/** Un párrafo que es la explicación de quien pasó los acordes. Puede traer un dato suelto, como el tono. */
+function esComentario(lineas: LineaDetectada[], p: Parrafo): boolean {
+  const grupo = lineas.slice(p.desde, p.hasta + 1);
+  const comentarios = grupo.filter((l) => l.tipo === 'comentario').length;
+  return comentarios > 0 && comentarios >= grupo.length - 1 && grupo.every((l) => l.tipo === 'comentario' || l.tipo === 'letra');
 }
 
 export interface Ubicacion {
@@ -167,7 +178,7 @@ export function ubicarCancion(lineas: LineaDetectada[], busqueda = ''): Ubicacio
   if (lineas[fin]!.tipo === 'acordes' && lineas[fin + 1]?.tipo === 'letra') fin++;
 
   inicio = extenderArriba(lineas, inicio);
-  fin = extenderAbajo(lineas, fin);
+  fin = extenderAbajo(lineas, fin, inicio);
   while (fin > inicio && lineas[fin]!.tipo === 'seccion') fin--;
   return { inicio, fin, conAcordes: true };
 }
@@ -182,7 +193,8 @@ function extenderArriba(lineas: LineaDetectada[], desde: number): number {
     const hasta = i;
     while (i > 0 && lineas[i - 1]!.tipo !== 'vacia') i--;
     const seccion = lineas.findIndex((l, n) => n >= i && n <= hasta && l.tipo === 'seccion');
-    if (seccion >= 0) {
+    if (esComentario(lineas, { desde: i, hasta })) inicio = i;
+    else if (seccion >= 0) {
       inicio = seccion;
       if (seccion > i) return inicio;
     } else if (pareceLetra(lineas, { desde: i, hasta }, 3)) inicio = i;
@@ -191,9 +203,19 @@ function extenderArriba(lineas: LineaDetectada[], desde: number): number {
   }
 }
 
+/** Casi todas sus palabras ya están en la letra: es una parte que se repite, aunque esté cortada en renglones cortos. */
+function repiteLetra(lineas: LineaDetectada[], p: Parrafo, letra: Set<string>): boolean {
+  const grupo = lineas.slice(p.desde, p.hasta + 1);
+  if (grupo.length < 2 || grupo.some((l) => l.tipo !== 'letra' || esDescartable(l.texto))) return false;
+  const palabras = grupo.flatMap((l) => normalizar(l.texto).split(' ').filter(Boolean));
+  return palabras.length >= 6 && palabras.filter((w) => letra.has(w)).length >= palabras.length * 0.7;
+}
+
 /** Suma el resto de la estrofa y las estrofas finales sin acordes. */
-function extenderAbajo(lineas: LineaDetectada[], desde: number): number {
+function extenderAbajo(lineas: LineaDetectada[], desde: number, inicio: number): number {
   let fin = desde;
+  const letraHastaAca = () =>
+    new Set(lineas.slice(inicio, fin + 1).flatMap((l) => (l.tipo === 'letra' ? normalizar(l.texto).split(' ').filter(Boolean) : [])));
   while (fin + 1 < lineas.length && sigue(lineas[fin + 1]!)) fin++;
   for (const p of parrafos(lineas, fin + 1)) {
     // Un aviso entre estrofas se saltea
@@ -203,7 +225,12 @@ function extenderAbajo(lineas: LineaDetectada[], desde: number): number {
     const hasta = corte < 0 ? p.hasta : corte - 1;
     if (hasta < p.desde) break;
     const propio = { desde: p.desde, hasta };
-    const esLetra = lineas[p.desde]!.tipo === 'seccion' || pareceLetra(lineas, propio, 2) || sonVersosCortos(lineas, propio);
+    const esLetra =
+      lineas[p.desde]!.tipo === 'seccion' ||
+      lineas[p.desde]!.tipo === 'comentario' ||
+      pareceLetra(lineas, propio, 2) ||
+      sonVersosCortos(lineas, propio) ||
+      repiteLetra(lineas, propio, letraHastaAca());
     if (!esLetra) break;
     fin = hasta;
     if (corte >= 0) break;

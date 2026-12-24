@@ -141,3 +141,51 @@ ni saber tu nombre`))!;
     }
   });
 });
+
+describe('acordes propuestos por la letra', () => {
+  const ORIGEN = `{Estrofa}
+[Am]La lluvia lo lle[Am/G]vó
+hasta la es[F]quina de la plaza
+[E7]nadie supo dónde fue`;
+
+  it('una parte repetida con otros cortes de renglón recibe cada acorde en la misma palabra', () => {
+    expect(estrofa(`${ORIGEN}\n\nLa lluvia lo\nllevó hasta la esquina\nde la plaza nadie supo\ndónde fue`, 1)).toEqual([
+      '[Am]La lluvia lo',
+      'lle[Am/G]vó hasta la es[F]quina',
+      'de la plaza [E7]nadie supo',
+      'dónde fue',
+    ]);
+  });
+
+  it('una palabra cambiada no la confunde', () => {
+    expect(estrofa(`${ORIGEN}\n\nLa tormenta lo llevó\nhasta la esquina de mi plaza\nnadie supo dónde fue`, 1)).toEqual([
+      '[Am]La tormenta lo lle[Am/G]vó',
+      'hasta la es[F]quina de mi plaza',
+      '[E7]nadie supo dónde fue',
+    ]);
+  });
+
+  it('un verso nuevo entre dos conocidos toma los acordes del verso que estaba en su lugar', () => {
+    const cuerpo = '[Am]Uno dos tres cuatro\n[F]cinco seis siete ocho\n[G]nueve diez once doce\n\nuno dos tres cuatro\notra cosa muy distinta\nnueve diez once doce';
+    expect(estrofa(cuerpo, 1)).toEqual(['[Am]uno dos tres cuatro', '[F]otra cosa muy distinta', '[G]nueve diez once doce']);
+  });
+
+  it('si en ese lugar se cantaba sin acordes, el verso nuevo queda sin acordes', () => {
+    const cuerpo = [
+      '{Riff}\nsalgo de casa temprano\ncamino por la vereda\n[Am]Uno dos tres cua[G]tro\n[F]cinco seis siete ocho',
+      '{Riff}\nvuelvo de noche cansado\nmiro la misma vereda\n[E7]nueve diez once doce\n[Am]trece catorce quince',
+      'uno dos tres cuatro\ncinco seis siete ocho\nalgo que no estaba\nen ninguna otra parte\nnueve diez once doce\ntrece catorce quince',
+    ].join('\n\n');
+    expect(acordesDe(estrofa(cuerpo, 2))).toEqual(['Am G', 'F', '', '', 'E7', 'Am']);
+  });
+
+  it('los comentarios no reciben acordes ni cortan la estrofa', () => {
+    const cuerpo = `${ORIGEN}\n\n> Acá sigue con la misma base\nla lluvia lo llevó\nhasta la esquina de la plaza\nnadie supo dónde fue`;
+    expect(estrofa(cuerpo, 1)).toEqual([
+      '> Acá sigue con la misma base',
+      '[Am]la lluvia lo lle[Am/G]vó',
+      'hasta la es[F]quina de la plaza',
+      '[E7]nadie supo dónde fue',
+    ]);
+  });
+});

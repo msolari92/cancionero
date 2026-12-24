@@ -51,7 +51,8 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - **Carga en tanda** (PC): pegar varias seguidas sin salir de la pantalla, con lista de pendientes.
 - **Camino completo:** vista previa editable con título, artista, tono, cejilla, enlace de origen y notas.
 - Se pega el texto, no el enlace. Puede venir la página entera: encontrar la canción, descartar el resto y dejar recuperar lo descartado. Si llega solo un enlace, explicar que hay que copiar el texto y ofrecer abrir la página.
-- En el celular, Cifra Club parte los renglones largos e intercala las mitades. Cada renglón verdadero empieza con un carácter invisible (U+200B): `unirPartidos` los vuelve a pegar.
+- En el celular, Cifra Club parte los renglones largos e intercala las mitades. Cada renglón verdadero empieza con un carácter invisible (U+200B): `unirPartidos` los vuelve a pegar. Las tablaturas y el pie de la página no traen esa marca y nunca se pegan a nada.
+- Quien pasa los acordes a veces escribe adentro de la canción ("esta es la figura de la intro", "y repite hasta el final"). `comentarios.ts` los reconoce por las palabras de músico y los guarda como comentario (`> texto`): se ven en gris, como un párrafo, no llevan acordes y no cortan la canción. Una letra que nombra una guitarra sigue siendo letra.
 - Detectar líneas de acordes, conservar su posición exacta sobre las sílabas y reconocer secciones. **Conservar siempre el texto original pegado.**
 - Aceptar cifrado latino y americano, en mayúsculas o minúsculas. Cuidado con palabras de la letra que parecen acordes: "la", "si", "sol", "mi".
 - Si la canción ya existe, guardarla como otra versión y dejar elegir la preferida. Nunca pisar.
@@ -61,6 +62,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Si una estrofa o estribillo no tiene acordes y otra sección similar sí, proponer copiarlos verso por verso. En el camino rápido, mostrarlos ya puestos con un estilo distinto y poder ocultarlos con un toque.
 - Ya hecho: los propuestos se calculan al abrir la canción y **nunca se guardan en la letra**; se ven en celeste y subrayados. Se ocultan desde el encabezado o la barra, y se recuerda por canción y por dispositivo. En "Editar" se pueden sumar a la letra para corregirlos.
 - Cómo se elige la parte parecida: primero el mismo texto, después el mismo nombre de sección, después el largo en sílabas. Un puente o un estribillo con nombre no toma acordes de una estrofa.
+- Si la letra de una parte sin acordes ya apareció con acordes, aunque esté cortada en otros renglones o con una palabra cambiada, cada acorde va a la misma palabra. Los versos nuevos entre dos conocidos toman los del verso que estaba en su lugar; si ahí se cantaba sin acordes, quedan sin acordes. Solo cuenta si coincide buena parte de la letra: "creo en el" se repite en cualquier canción.
 - Pantalla "Acordes" (desde la lectura o desde Editar): tocar una sílaba pone o cambia su acorde; ◀ ▶ lo mueven de sílaba libre en sílaba libre; Borrar y Deshacer. Cada cambio se guarda solo y reescribe únicamente ese renglón. Al corregir una parte con propuestos, los de esa parte pasan a la letra: lo que se ve es lo que se guarda.
 
 ## Formato de acordes (siempre, también después de cambiar el tono)
@@ -136,8 +138,8 @@ npm run test:nube  # reglas de seguridad y sincronización contra el simulador d
 ### Dónde está cada cosa
 
 - `src/acordes/`: leer un acorde (latino o americano) y escribirlo con el formato elegido. `transponer.ts` corre los acordes por semitonos y `posiciones.ts` busca cómo se toca cada uno.
-- `src/cancion/`: cómo se guarda la letra. Es texto con los acordes entre corchetes, `[Lam]Luna de car[FA]tón`, y las partes entre llaves, `{Estribillo}`. `proponer.ts` completa las partes sin acordes, `silabas.ts` separa los versos en sílabas y `editarAcordes.ts` pone, mueve y borra acordes de a uno.
-- `src/importar/`: del texto pegado a una canción: limpiar la página, detectar acordes, deducir título.
+- `src/cancion/`: cómo se guarda la letra. Es texto con los acordes entre corchetes, `[Lam]Luna de car[FA]tón`, y las partes entre llaves, `{Estribillo}`. Los comentarios empiezan con `> `. `proponer.ts` completa las partes sin acordes, `silabas.ts` separa los versos en sílabas y `editarAcordes.ts` pone, mueve y borra acordes de a uno.
+- `src/importar/`: del texto pegado a una canción: limpiar la página, detectar acordes, separar los comentarios, deducir título.
 - `src/datos/`: guardado, búsqueda, ajustes y respaldo. Las pantallas usan solo `repositorio.ts` y no saben si hay sincronización.
 - `src/nube/`: ingreso con Google y sincronización. `sincronizador.ts` y `combinar.ts` deciden qué sube, qué baja y qué se conserva, sin saber nada de Firebase; `nubeFirestore.ts` y `firebase.ts` son lo único que lo usa, y se bajan aparte; `cuenta.ts` une todo.
 - `src/lectura/`: pantalla de lectura (tono, cejilla y scroll automático en `Lectura.tsx`), "Ajustar a pantalla", `resumir.ts` (estribillos repetidos) y `Diagrama.tsx` (dibujo de un acorde).

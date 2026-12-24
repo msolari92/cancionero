@@ -78,6 +78,8 @@ function DibujoDeBloque({ bloque: b, formato, tabsPlegadas, alPlegarTabs }: Pick
       return null;
     case 'seccion':
       return <div className="seccion">{b.texto}</div>;
+    case 'comentario':
+      return <p className="comentario">{b.texto}</p>;
     case 'acordes':
       return (
         <div className="solo-acordes">

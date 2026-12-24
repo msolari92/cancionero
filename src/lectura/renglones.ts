@@ -152,10 +152,27 @@ export type Bloque =
   /** Una parte que se repite igual, resumida en un renglón. */
   | { tipo: 'repite'; nombre: string; muestra: string };
 
+/**
+ * Los comentarios vienen partidos en renglones cortos ("Luego", "viene la segunda parte"): se leen como un párrafo.
+ * La palabra que sigue a un corte en medio de una frase va en minúscula, salvo que sea un acorde o una sigla.
+ */
+function seguirComentario(previo: string, texto: string): string {
+  if (/[.!?:;…)]$/.test(previo)) return `${previo} ${texto}`;
+  const [primera = '', ...resto] = texto.split(' ');
+  const comun = /^\p{Lu}\p{Ll}+$/u.test(primera) && !leerAcorde(primera);
+  return `${previo} ${[comun ? primera.toLowerCase() : primera, ...resto].join(' ')}`;
+}
+
 /** Junta las cuerdas de cada tablatura (y los acordes que tenga encima) en un solo bloque. */
 export function armarBloques(lineas: Linea[], formato: FormatoAcordes): Bloque[] {
   const bloques: Bloque[] = [];
   for (const l of lineas) {
+    if (l.tipo === 'comentario') {
+      const ultimo = bloques.at(-1);
+      if (ultimo?.tipo === 'comentario') ultimo.texto = seguirComentario(ultimo.texto, l.texto);
+      else bloques.push({ ...l });
+      continue;
+    }
     if (l.tipo !== 'tab') {
       // Dos renglones vacíos seguidos no aportan nada
       if (l.tipo === 'vacia' && (!bloques.length || bloques.at(-1)!.tipo === 'vacia')) continue;
