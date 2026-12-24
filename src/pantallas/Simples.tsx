@@ -2,8 +2,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { avisar } from '../avisos';
 import { sacarDeBandeja } from '../datos/db';
+import { borrarListasParaSiempre, nombreDeLista, restaurarLista } from '../datos/listas';
 import { borrarParaSiempre, restaurar } from '../datos/repositorio';
-import { useCanciones } from '../datos/useCanciones';
+import { useCanciones, useListas } from '../datos/useCanciones';
+import { conPreferidas } from '../datos/versiones';
 import { ir, volver } from '../ruta';
 import { Fila } from './Fila';
 import { CartelProblema } from './Problema';
@@ -93,7 +95,10 @@ export function Todas() {
   const todas = useCanciones();
   const [orden, setOrden] = useState<keyof typeof ORDENES>('titulo');
   const lista = useMemo(() => {
-    const vivas = todas.filter((c) => c.borrada === null && (orden !== 'revisar' || c.revisar.length > 0));
+    const vivas =
+      orden === 'revisar'
+        ? todas.filter((c) => c.borrada === null && c.revisar.length > 0)
+        : conPreferidas(todas.filter((c) => c.borrada === null), todas);
     const por = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity: 'base', numeric: true });
     return vivas.sort((a, b) => {
       if (orden === 'nuevas') return b.creada - a.creada;
@@ -122,9 +127,11 @@ export function Papelera() {
   const borradas = useCanciones()
     .filter((c) => c.borrada !== null)
     .sort((a, b) => b.borrada! - a.borrada!);
+  const listas = useListas().filter((l) => l.borrada !== null);
+  const total = borradas.length + listas.length;
   return (
     <Pagina titulo="Papelera">
-      {!borradas.length && <p className="vacio">La papelera está vacía.</p>}
+      {!total && <p className="vacio">La papelera está vacía.</p>}
       {borradas.map((c) => (
         <div className="fila quieta" key={c.id}>
           <span className="fila-texto">
@@ -142,12 +149,34 @@ export function Papelera() {
           </button>
         </div>
       ))}
-      {borradas.length > 0 && (
+      {listas.map((l) => (
+        <div className="fila quieta" key={l.id}>
+          <span className="fila-texto">
+            <strong>{nombreDeLista(l)}</strong>
+            <span>Lista</span>
+          </span>
+          <button
+            className="boton"
+            onClick={() => {
+              void restaurarLista(l.id);
+              avisar(`Recuperada: ${nombreDeLista(l)}`);
+            }}
+          >
+            Recuperar
+          </button>
+        </div>
+      ))}
+      {total > 0 && (
         <button
           className="boton peligro"
           onClick={() => {
-            if (confirm(`¿Borrar para siempre ${borradas.length === 1 ? 'esta canción' : `estas ${borradas.length} canciones`}? No se puede deshacer.`)) {
-              void borrarParaSiempre(borradas.map((c) => c.id));
+            const que = [
+              borradas.length && (borradas.length === 1 ? '1 canción' : `${borradas.length} canciones`),
+              listas.length && (listas.length === 1 ? '1 lista' : `${listas.length} listas`),
+            ];
+            if (confirm(`¿Borrar para siempre ${que.filter(Boolean).join(' y ')}? No se puede deshacer.`)) {
+              if (borradas.length) void borrarParaSiempre(borradas.map((c) => c.id));
+              if (listas.length) void borrarListasParaSiempre(listas.map((l) => l.id));
             }
           }}
         >

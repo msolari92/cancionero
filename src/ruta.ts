@@ -1,4 +1,4 @@
-/** Direcciones con "#", que GitHub Pages no tiene que conocer: #/, #/c/ID, #/editar/ID... */
+/** Direcciones con "#", que GitHub Pages no tiene que conocer: #/, #/c/ID, #/c/ID/LISTA, #/editar/ID... */
 import { useSyncExternalStore } from 'react';
 
 const oyentes = new Set<() => void>();

@@ -1,13 +1,17 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { enlaceDeBusqueda, limpiarDominio, pideVersionPC, ponerSitiosAlDia, SITIOS_INICIALES, soloParaVer } from '../src/datos/ajustes';
+import { enlaceDeBusqueda, limpiarDominio, pideVersionPC, ponerSitiosAlDia, SITIOS_INICIALES, soloParaVer, type Ajustes } from '../src/datos/ajustes';
 import { buscar } from '../src/datos/buscar';
 import { dejarEnBandeja, sacarDeBandeja } from '../src/datos/db';
 import * as repo from '../src/datos/repositorio';
-import { compararRespaldo, crearRespaldo, leerRespaldo, nombreDeArchivo, resolverRespaldo } from '../src/datos/respaldo';
-import type { Cancion } from '../src/datos/tipos';
+import {
+  cambiosDesde, compararListas, compararRespaldo, crearRespaldo, leerRespaldo, nombreDeArchivo, resolverListas, resolverRespaldo,
+} from '../src/datos/respaldo';
+import type { Cancion, Lista } from '../src/datos/tipos';
+import { conPreferidas, preferidaDe, versionesDe } from '../src/datos/versiones';
 import { importar, type CancionImportada } from '../src/importar/importar';
 import { LUNA, LUNA_AMERICANA } from './inventadas';
+import { cancion as armar, lista } from './nubeDePrueba';
 
 function inventar(titulo: string, artista: string, texto = LUNA): CancionImportada {
   const r = importar(texto);
@@ -59,6 +63,40 @@ describe('guardar', () => {
   });
 });
 
+describe('versiones', () => {
+  it('sin elegir aparecen todas; al elegir, solo la preferida', async () => {
+    const a = (await repo.agregar(inventar('Luna de cartón', 'Los Inventados'))).cancion;
+    const b = (await repo.agregar(inventar('Luna de cartón', '', LUNA_AMERICANA))).cancion;
+    const c = (await repo.agregar(inventar('Vereda nueva', 'Trío Ficticio', VEREDA))).cancion;
+    const ver = () => conPreferidas(repo.verTodas(), repo.verTodas()).map((x) => x.id).sort();
+    expect(ver()).toEqual([a.id, b.id, c.id].sort());
+    expect(preferidaDe(a, repo.verTodas())).toBeNull();
+
+    await repo.alternarFavorita(a.id);
+    await repo.preferir(b.id);
+    expect(ver()).toEqual([b.id, c.id].sort());
+    expect(conPreferidas(buscar(repo.verTodas(), 'luna'), repo.verTodas()).map((x) => x.id)).toEqual([b.id]);
+    // La estrella no se pierde de vista
+    expect(repo.obtener(b.id)!.favorita).toBe(true);
+    expect(versionesDe(b, repo.verTodas())).toHaveLength(2);
+
+    await new Promise((r) => setTimeout(r, 2));
+    await repo.preferir(a.id);
+    expect(ver()).toEqual([a.id, c.id].sort());
+    await repo.dejarDePreferir(a.id);
+    expect(ver()).toHaveLength(3);
+  });
+
+  it('si la preferida va a la papelera, vuelve a aparecer la otra', async () => {
+    const a = (await repo.agregar(inventar('Luna de cartón', 'Los Inventados'))).cancion;
+    const b = (await repo.agregar(inventar('Luna de cartón', '', LUNA_AMERICANA))).cancion;
+    await repo.preferir(b.id);
+    await repo.borrar(b.id);
+    const vivas = repo.verTodas().filter((x) => x.borrada === null);
+    expect(conPreferidas(vivas, repo.verTodas()).map((x) => x.id)).toEqual([a.id]);
+  });
+});
+
 describe('buscar', () => {
   beforeEach(async () => {
     await repo.agregar(inventar('Luna de cartón', 'Los Inventados'));
@@ -83,7 +121,48 @@ describe('buscar', () => {
 });
 
 describe('respaldo', () => {
-  const ida = (canciones: Cancion[]) => leerRespaldo(JSON.stringify(crearRespaldo(canciones)));
+  const AJUSTES: Ajustes = {
+    formato: { cifrado: 'americano', alteraciones: 'bemoles' }, tema: 'claro', letraMinima: 17, sitios: SITIOS_INICIALES, resumir: true,
+  };
+  const ida = (canciones: Cancion[], listas: Lista[] = []) => leerRespaldo(JSON.stringify(crearRespaldo(canciones, listas, AJUSTES)));
+
+  it('lleva también las listas, el rasgueo, la preferida y los ajustes', () => {
+    const c = armar('Luna de cartón', '[Am]Luna', { rasgueo: '↓ ↓↑ | ✕', preferida: 7 });
+    const l = lista('Peña', [c.id, 'otra']);
+    const r = ida([c], [l, lista('Vieja', [], { borrada: 3 })]);
+    expect(r.canciones).toEqual([c]);
+    expect(r.listas).toEqual([l]);
+    expect(r.ajustes).toEqual({ formato: AJUSTES.formato, tema: 'claro', sitios: SITIOS_INICIALES, resumir: true });
+  });
+
+  it('un respaldo de antes, sin listas ni ajustes, se recupera igual', () => {
+    const viejo = { app: 'cancionero', version: 1, fecha: '', canciones: [{ id: 'a', titulo: 'Luna', cuerpo: '[Am]Luna' }] };
+    expect(leerRespaldo(JSON.stringify(viejo))).toMatchObject({
+      listas: [], ajustes: null, canciones: [{ id: 'a', rasgueo: '', preferida: 0, semitonos: 0 }],
+    });
+  });
+
+  it('las listas no se duplican ni se pisan sin elegirlo', () => {
+    const igual = lista('Igual', ['a']);
+    const vieja = lista('Peña', ['a', 'b']);
+    const nueva = lista('Nueva', ['c']);
+    const mia = { ...vieja, temas: ['b'] };
+    const r = ida([], [igual, vieja, nueva]);
+    const c = compararListas([igual, mia], r);
+    expect(c).toEqual({ nuevas: [nueva], iguales: 1, distintas: [{ mia, delRespaldo: vieja }] });
+    expect(resolverListas(c, 'mias')).toEqual([nueva]);
+    expect(resolverListas(c, 'respaldo')).toEqual([nueva, vieja]);
+    const [, copia] = resolverListas(c, 'las-dos');
+    expect(copia).toMatchObject({ nombre: 'Peña (del respaldo)', temas: ['a', 'b'] });
+    expect(copia!.id).not.toBe(vieja.id);
+    // Otra vez el mismo archivo no suma nada
+    expect(compararListas([igual, mia, nueva, copia!], r)).toEqual({ nuevas: [], iguales: 3, distintas: [] });
+  });
+
+  it('cuenta lo que cambió desde el último', () => {
+    const cosas = [armar('A', 'a', { actualizada: 10 }), armar('B', 'b', { actualizada: 20 }), lista('L', [], { actualizada: 30 }), armar('C', 'c', { actualizada: 40, borrada: 1 })];
+    expect(cambiosDesde(10, cosas)).toBe(2);
+  });
 
   it('ida y vuelta: no cambia nada y no duplica', async () => {
     await repo.agregar(inventar('Luna de cartón', 'Los Inventados'));

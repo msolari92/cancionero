@@ -35,8 +35,9 @@ export function Avisos() {
           {aviso.accion && (
             <button
               onClick={() => {
-                aviso.accion!.hacer();
+                // Primero se cierra: lo que hace el botón puede mostrar otro aviso
                 poner(null);
+                aviso.accion!.hacer();
               }}
             >
               {aviso.accion.nombre}

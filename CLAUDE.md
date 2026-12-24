@@ -100,6 +100,12 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
   - Semitonos, cejilla y velocidad se sincronizan. Las canciones guardadas antes los toman con `completar()`.
 - Listas en vivo: ordenar y pasar a la siguiente con deslizamiento o botón. "Agregar a la lista de hoy" con un toque.
 - Un lugar para anotar el rasgueo.
+- Ya hecho (etapa 5):
+  - **Lista de hoy:** "+ Hoy" en la barra de la lectura agrega o saca la canción. La lista se crea sola. El día nuevo empieza a las 6 de la mañana, para que un asado que sigue después de medianoche sea una sola lista. Su nombre interno es siempre `hoy-FECHA`: si se arma en dos dispositivos sin señal, después es una sola.
+  - **Tocar una lista:** la dirección es `#/c/CANCION/LISTA`. Se pasa de tema deslizando hacia el costado, con el botón "Siguiente" o con las flechas del teclado. Volver lleva a la lista, no al tema anterior. Cuando termina el scroll automático, aparece "Siguiente".
+  - **Ordenar:** se arrastra del ☰. Los temas que están en la papelera, o que todavía no llegaron, no se ven pero conservan su lugar.
+  - **Versiones:** `preferida` guarda cuándo se eligió y manda la última. Si hay una preferida, es la única que sale al buscar, en recientes, en favoritas y en "Ver todas", con "2 versiones" al lado; si no se eligió, salen todas. En la lectura se pasa de una a otra.
+  - **Rasgueo:** se anota en "Editar" con botones ↓ ↑ ✕ y se ve en un renglón arriba de la letra.
 
 ## Datos
 
@@ -115,6 +121,9 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Guiar paso a paso en la consola de Firebase; los clics y el ingreso los hace la persona.
 - Lo guardado abre con mala señal, pero sin complicar la app por el uso sin conexión.
 - Exportar e importar todo en un archivo. Al importar, no duplicar ni pisar sin avisar. Recordar hacer un respaldo cuando haya muchos cambios.
+- El respaldo (versión 2) lleva canciones, listas y ajustes; los de la versión 1 se siguen pudiendo recuperar. Los ajustes se traen solo si se marca la casilla, y el tamaño mínimo de letra no va, porque es de cada dispositivo. El recordatorio sale con 20 cambios o más; con la cuenta conectada, solo en la PC, para no molestar en el asado.
+- Las listas se guardan en una base aparte (`cancionero-listas`) y se sincronizan aparte, en `usuarios/UID/listas`: si fallan, las canciones siguen. Al juntar dos cambios se suman los temas de los dos lados y se respeta lo que se sacó.
+- **Si cambian las reglas de `firestore.rules`, hay que volver a pegarlas en la consola** con el UID puesto. Hasta entonces la app sigue andando y avisa en Ajustes qué falta.
 
 ## Tecnología
 
@@ -140,10 +149,10 @@ npm run test:nube  # reglas de seguridad y sincronización contra el simulador d
 - `src/acordes/`: leer un acorde (latino o americano) y escribirlo con el formato elegido. `transponer.ts` corre los acordes por semitonos y `posiciones.ts` busca cómo se toca cada uno.
 - `src/cancion/`: cómo se guarda la letra. Es texto con los acordes entre corchetes, `[Lam]Luna de car[FA]tón`, y las partes entre llaves, `{Estribillo}`. Los comentarios empiezan con `> `. `proponer.ts` completa las partes sin acordes, `silabas.ts` separa los versos en sílabas y `editarAcordes.ts` pone, mueve y borra acordes de a uno.
 - `src/importar/`: del texto pegado a una canción: limpiar la página, detectar acordes, separar los comentarios, deducir título.
-- `src/datos/`: guardado, búsqueda, ajustes y respaldo. Las pantallas usan solo `repositorio.ts` y no saben si hay sincronización.
-- `src/nube/`: ingreso con Google y sincronización. `sincronizador.ts` y `combinar.ts` deciden qué sube, qué baja y qué se conserva, sin saber nada de Firebase; `nubeFirestore.ts` y `firebase.ts` son lo único que lo usa, y se bajan aparte; `cuenta.ts` une todo.
+- `src/datos/`: guardado, búsqueda, ajustes y respaldo. Las pantallas usan solo `repositorio.ts` y `listas.ts`, y no saben si hay sincronización. `cajon.ts` es lo que los dos tienen en común; `versiones.ts` elige la preferida.
+- `src/nube/`: ingreso con Google y sincronización. `sincronizador.ts` decide qué sube y qué baja, y sirve para canciones y listas; lo propio de cada una está en `canciones.ts` con `combinar.ts`, y en `combinarListas.ts`. No saben nada de Firebase; `nubeFirestore.ts` y `firebase.ts` son lo único que lo usa, y se bajan aparte; `cuenta.ts` une todo.
 - `src/lectura/`: pantalla de lectura (tono, cejilla y scroll automático en `Lectura.tsx`), "Ajustar a pantalla", `resumir.ts` (estribillos repetidos) y `Diagrama.tsx` (dibujo de un acorde).
-- `src/pantallas/`: inicio, editar, acordes, ajustes, cuenta, papelera, pegar a mano y carga en tanda.
+- `src/pantallas/`: inicio, listas, editar, acordes, ajustes, cuenta, papelera, pegar a mano y carga en tanda.
 - `src/sw.ts`: service worker: uso sin señal y Compartir.
 - `src/util/texto.ts`: comparar textos sin tildes ni mayúsculas.
 - `scripts/hacer-iconos.mjs`: dibuja los íconos de `public/`. Solo hace falta si cambia el dibujo.

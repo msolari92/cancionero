@@ -1,22 +1,23 @@
 import type { Cancion } from '../datos/tipos';
+import { preferidaDe, versionesDe } from '../datos/versiones';
 import { ir } from '../ruta';
 
-/** "versión 2" cuando hay más de una del mismo tema. */
-export function numeroDeVersion(c: Cancion, todas: Cancion[]): number {
-  const grupo = todas.filter((o) => o.grupoVersion === c.grupoVersion && o.borrada === null);
-  if (grupo.length < 2) return 0;
-  return grupo.sort((a, b) => a.creada - b.creada).findIndex((o) => o.id === c.id) + 1;
+/** "2 versiones" si ya se eligió la preferida; si no, cuál es cada una. */
+function nombrarVersion(c: Cancion, todas: Cancion[]): string {
+  const versiones = versionesDe(c, todas);
+  if (versiones.length < 2) return '';
+  if (preferidaDe(c, todas)?.id === c.id) return ` · ${versiones.length} versiones`;
+  return ` · versión ${versiones.findIndex((o) => o.id === c.id) + 1}`;
 }
 
 export function Fila({ cancion, todas }: { cancion: Cancion; todas: Cancion[] }) {
-  const version = numeroDeVersion(cancion, todas);
   return (
     <button className="fila" onClick={() => ir(`/c/${cancion.id}`)}>
       <span className="fila-texto">
         <strong>{cancion.titulo}</strong>
         <span>
           {cancion.artista || 'Artista sin anotar'}
-          {version > 0 && ` · versión ${version}`}
+          {nombrarVersion(cancion, todas)}
         </span>
       </span>
       {cancion.favorita && (

@@ -12,11 +12,14 @@ service cloud.firestore {
         && request.resource.data.eliminada is bool
         && request.resource.data.sello == request.time;
     }
-    match /usuarios/{uid}/canciones/{id} {
-      allow read: if esMiCuenta() && uid == request.auth.uid;
-      allow create: if esMiCuenta() && uid == request.auth.uid && bienEscrita();
+    function esMia(uid, carpeta) {
+      return esMiCuenta() && uid == request.auth.uid && carpeta in ['canciones', 'listas'];
+    }
+    match /usuarios/{uid}/{carpeta}/{id} {
+      allow read: if esMia(uid, carpeta);
+      allow create: if esMia(uid, carpeta) && bienEscrita();
       // Solo sobre el último cambio: un dispositivo atrasado no puede pisar a otro
-      allow update: if esMiCuenta() && uid == request.auth.uid && bienEscrita()
+      allow update: if esMia(uid, carpeta) && bienEscrita()
         && request.resource.data.rev == resource.data.rev + 1;
       // Nunca se borra la ficha: se marca como eliminada, así se enteran los demás dispositivos
       allow delete: if false;

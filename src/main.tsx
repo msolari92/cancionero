@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Avisos } from './avisos';
+import { iniciarListas } from './datos/listas';
 import { iniciar } from './datos/repositorio';
 import { escucharInstalacion } from './instalar';
 import { iniciarNube } from './nube/cuenta';
@@ -9,16 +10,21 @@ import { Acordes } from './pantallas/Acordes';
 import { Ajustes, useTema } from './pantallas/Ajustes';
 import { Editar } from './pantallas/Editar';
 import { Inicio } from './pantallas/Inicio';
+import { Listas, UnaLista } from './pantallas/Listas';
 import { Compartido, Papelera, PegarAMano, Todas } from './pantallas/Simples';
 import { Tanda } from './pantallas/Tanda';
 import { useRuta } from './ruta';
 import './estilos.css';
 
 function Pantalla() {
-  const [, nombre = '', id = ''] = useRuta().split('/');
+  const [, nombre = '', id = '', lista = ''] = useRuta().split('/');
   switch (nombre) {
     case 'c':
-      return <Lectura key={id} id={id} />;
+      return <Lectura key={id} id={id} idLista={lista} />;
+    case 'listas':
+      return <Listas />;
+    case 'lista':
+      return <UnaLista key={id} id={id} />;
     case 'editar':
       return <Editar key={id} id={id} />;
     case 'acordes':
@@ -44,7 +50,9 @@ function App() {
   useTema();
   const [estado, setEstado] = useState<'cargando' | 'lista' | 'error'>('cargando');
   useEffect(() => {
-    iniciar().then(
+    // Si fallan las listas, las canciones se abren igual
+    const listas = iniciarListas().catch((e: unknown) => console.error('No se pudieron abrir las listas', e));
+    Promise.all([iniciar(), listas]).then(
       () => {
         setEstado('lista');
         iniciarNube();

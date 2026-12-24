@@ -3,13 +3,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   dejarGuardado, enlaceDeBusqueda, guardarPendiente, leerGuardado, pideVersionPC, soloParaVer, useAjustes, verPendiente, type Sitio,
 } from '../datos/ajustes';
+import { bajarRespaldo, convieneRespaldar, dejarParaDespues } from '../datos/bajarRespaldo';
 import { buscar } from '../datos/buscar';
+import { idDeHoy, nombreDeLista, temasDe } from '../datos/listas';
+import { verMapa } from '../datos/repositorio';
 import { mirarPortapapeles } from '../datos/traer';
-import { useCanciones, useErrorAlGuardar } from '../datos/useCanciones';
+import { useCanciones, useErrorAlGuardar, useLista, useListas } from '../datos/useCanciones';
+import { conPreferidas } from '../datos/versiones';
 import { avisar } from '../avisos';
+import { useNube } from '../nube/cuenta';
 import { ir } from '../ruta';
 import { AvisoDeNube } from './Cuenta';
 import { Fila } from './Fila';
+import { cuantosTemas } from './Listas';
 import { CartelProblema } from './Problema';
 import { tocarTexto, type Problema } from './tocar';
 
@@ -27,6 +33,41 @@ function AyudaVersionPC({ sitio, enlace, alCerrar }: { sitio: Sitio; enlace: str
       <a className="boton principal" href={enlace} target="_blank" rel="noopener noreferrer" onClick={alCerrar}>
         Entendido, abrir {sitio.nombre}
       </a>
+    </div>
+  );
+}
+
+/** Solo si cambiaron muchas cosas desde el último archivo. Se puede dejar para más adelante. */
+function RecordarRespaldo() {
+  const todas = useCanciones();
+  const listas = useListas();
+  const { sesion } = useNube();
+  const [, refrescar] = useState(0);
+  const cuantas = convieneRespaldar([...todas, ...listas], sesion === 'adentro');
+  if (!cuantas) return null;
+  return (
+    <div className="buscabas">
+      <span>{cuantas} cambios sin respaldo</span>
+      <span className="juntos">
+        <button
+          className="boton chiquito"
+          onClick={() => {
+            bajarRespaldo();
+            refrescar((n) => n + 1);
+          }}
+        >
+          Guardar respaldo
+        </button>
+        <button
+          className="boton chiquito"
+          onClick={() => {
+            dejarParaDespues();
+            refrescar((n) => n + 1);
+          }}
+        >
+          Más adelante
+        </button>
+      </span>
     </div>
   );
 }
@@ -67,16 +108,18 @@ export function Inicio() {
     };
   }, []);
 
-  const resultados = useMemo(() => buscar(todas, texto), [todas, texto]);
-  const vivas = useMemo(() => todas.filter((c) => c.borrada === null), [todas]);
-  const recientes = useMemo(
-    () => [...vivas].sort((a, b) => Math.max(b.tocada, b.creada) - Math.max(a.tocada, a.creada)).slice(0, 8),
-    [vivas],
-  );
+  const resultados = useMemo(() => conPreferidas(buscar(todas, texto), todas), [todas, texto]);
+  const vivas = useMemo(() => conPreferidas(todas.filter((c) => c.borrada === null), todas), [todas]);
+  const recientes = useMemo(() => {
+    const porUso = todas.filter((c) => c.borrada === null).sort((a, b) => Math.max(b.tocada, b.creada) - Math.max(a.tocada, a.creada));
+    return conPreferidas(porUso, todas).slice(0, 8);
+  }, [todas]);
   const favoritas = useMemo(
     () => vivas.filter((c) => c.favorita).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es')),
     [vivas],
   );
+  const hoy = useLista(idDeHoy());
+  const temasDeHoy = useMemo(() => (hoy && hoy.borrada === null ? temasDe(hoy, verMapa()).length : 0), [hoy, todas]);
 
   const tocar = useCallback(async (contenido: string) => {
     const p = await tocarTexto(contenido);
@@ -107,6 +150,9 @@ export function Inicio() {
         <AvisoDeNube />
         <button className="boton solo-ancho" onClick={() => ir('/tanda')}>
           Cargar varias
+        </button>
+        <button className="boton" onClick={() => ir('/listas')}>
+          Listas
         </button>
         <button className="boton" onClick={() => ir('/ajustes')}>
           Ajustes
@@ -191,6 +237,15 @@ export function Inicio() {
           </section>
         ) : vivas.length ? (
           <>
+            {temasDeHoy > 0 && (
+              <button className="fila de-hoy" onClick={() => ir(`/lista/${hoy!.id}`)}>
+                <span className="fila-texto">
+                  <strong>{hoy!.nombre ? nombreDeLista(hoy!) : 'Lista de hoy'}</strong>
+                  <span>{cuantosTemas(temasDeHoy)}</span>
+                </span>
+                <span className="etiqueta">abrir</span>
+              </button>
+            )}
             <section>
               <h2>Recientes</h2>
               {recientes.map((c) => (
@@ -205,6 +260,7 @@ export function Inicio() {
                 ))}
               </section>
             )}
+            <RecordarRespaldo />
             <button className="boton ver-todas" onClick={() => ir('/todas')}>
               Ver todas ({vivas.length})
             </button>

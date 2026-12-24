@@ -1,12 +1,15 @@
 /** Pantalla de lectura: la canción ocupa todo y las barras aparecen al tocar. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { nombrarCorrimiento, transponerAcorde, transponerLineas } from '../acordes/transponer';
+import { avisar } from '../avisos';
 import { leerCuerpo } from '../cancion/cuerpo';
 import { proponerAcordes } from '../cancion/proponer';
 import { guardarVista, useAjustes, verVista, type Vista } from '../datos/ajustes';
-import { alternarFavorita, cambiar, marcarTocada } from '../datos/repositorio';
+import { agregarAHoy, idDeHoy, nombreDeLista, sacarTema, temasDe } from '../datos/listas';
+import { alternarFavorita, cambiar, dejarDePreferir, marcarTocada, preferir, verMapa } from '../datos/repositorio';
 import { corrimiento } from '../datos/tipos';
-import { useCancion } from '../datos/useCanciones';
+import { useCancion, useCanciones, useLista } from '../datos/useCanciones';
+import { preferidaDe, versionesDe } from '../datos/versiones';
 import { ir, volver } from '../ruta';
 import { acomodar } from './acomodar';
 import { Diagrama } from './Diagrama';
@@ -23,6 +26,9 @@ const pixeles = (velocidad: number, tam: number) => (velocidad * tam) / 20;
 /** La primera vez, que lo que falta de la canción pase en unos tres minutos. */
 const SEGUNDOS_DE_CANCION = 200;
 
+/** Al pasar de una versión a otra, las barras siguen a la vista para poder elegir. */
+let barrasAlAbrir = false;
+
 type Modo = 'quieto' | 'andando' | 'pausa';
 interface AcordeTocado {
   nombre: string;
@@ -30,11 +36,15 @@ interface AcordeTocado {
   izquierda: boolean;
 }
 
-export function Lectura({ id }: { id: string }) {
+/** Con `idLista`, se pasa a la canción siguiente deslizando el dedo, con los botones o con las flechas del teclado. */
+export function Lectura({ id, idLista }: { id: string; idLista: string }) {
   const cancion = useCancion(id);
+  const todas = useCanciones();
+  const lista = useLista(idLista);
+  const hoy = useLista(idDeHoy());
   const ajustes = useAjustes();
   const [vista, setVista] = useState<Vista>(() => verVista(id));
-  const [barras, setBarras] = useState(false);
+  const [barras, setBarras] = useState(barrasAlAbrir);
   const [medida, setMedida] = useState({ ancho: 0, alto: 0 });
   const [entra, setEntra] = useState(true);
   const [modo, setModo] = useState<Modo>('quieto');
@@ -47,8 +57,38 @@ export function Lectura({ id }: { id: string }) {
   usePantallaEncendida();
 
   useEffect(() => {
+    barrasAlAbrir = false;
     void marcarTocada(id);
   }, [id]);
+
+  const recorrido = useMemo(() => (lista && lista.borrada === null ? temasDe(lista, verMapa()) : []), [lista, todas]);
+  let posicion = recorrido.findIndex((c) => c.id === id);
+  // Se está viendo otra versión del tema de la lista
+  if (posicion < 0 && cancion) posicion = recorrido.findIndex((c) => c.grupoVersion === cancion.grupoVersion);
+  const anterior = posicion > 0 ? recorrido[posicion - 1] : undefined;
+  const siguiente = posicion >= 0 ? recorrido[posicion + 1] : undefined;
+
+  /** Null si no se está tocando una lista. */
+  const pasar = useRef<((paso: 1 | -1) => boolean) | null>(null);
+  useEffect(() => {
+    pasar.current =
+      posicion < 0
+        ? null
+        : (paso) => {
+            const otra = paso > 0 ? siguiente : anterior;
+            if (otra) ir(`/c/${otra.id}/${idLista}`, true);
+            else avisar(paso > 0 ? 'Es el último tema de la lista' : 'Es el primer tema de la lista');
+            return !!otra;
+          };
+  });
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : null;
+      if (paso && !e.altKey && !e.ctrlKey && !e.metaKey) pasar.current?.(paso);
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
 
   const cambiarVista = useCallback(
     (cambios: Partial<Vista>) =>
@@ -86,7 +126,7 @@ export function Lectura({ id }: { id: string }) {
     tamActual.current = r.tam;
     hoja.current.dataset.entra = String(r.entra);
     setEntra(r.entra);
-  }, [cuerpo, medida, vista, resumir, corrido, ajustes.letraMinima, ajustes.formato]);
+  }, [cuerpo, cancion?.rasgueo, medida, vista, resumir, corrido, ajustes.letraMinima, ajustes.formato]);
 
   const velocidad = cancion?.velocidad || velocidadInicial;
 
@@ -106,6 +146,8 @@ export function Lectura({ id }: { id: string }) {
       m.scrollTop = posicion;
       if (m.scrollTop + m.clientHeight >= m.scrollHeight - 1) {
         setModo('quieto');
+        // Terminó el tema: que la siguiente quede a un toque
+        if (pasar.current) setBarras(true);
         return;
       }
       cuadro = requestAnimationFrame(paso);
@@ -143,18 +185,33 @@ export function Lectura({ id }: { id: string }) {
     if (nueva !== cancion?.velocidad) void cambiar(id, { velocidad: nueva });
   };
 
-  // Agrandar o achicar con dos dedos
+  // Con dos dedos, agrandar o achicar. Con uno hacia el costado, pasar de tema si se está tocando una lista
   useEffect(() => {
     const m = marco.current;
     if (!m) return;
     let inicio: { distancia: number; tam: number } | null = null;
+    let dedo: { x: number; y: number; haciaElCostado: boolean | null } | null = null;
     let cuadro = 0;
+    const correr = (x: number, suave = false) => {
+      if (!hoja.current) return;
+      hoja.current.style.transition = suave ? 'transform 0.15s' : '';
+      hoja.current.style.transform = x ? `translateX(${x}px)` : '';
+    };
     const distancia = (e: TouchEvent) =>
       Math.hypot(e.touches[0]!.clientX - e.touches[1]!.clientX, e.touches[0]!.clientY - e.touches[1]!.clientY);
     const empezar = (e: TouchEvent) => {
+      if (dedo?.haciaElCostado) correr(0);
+      dedo = null;
       if (e.touches.length === 2) inicio = { distancia: distancia(e), tam: tamActual.current };
+      else if (e.touches.length === 1 && pasar.current) dedo = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY, haciaElCostado: null };
     };
     const mover = (e: TouchEvent) => {
+      if (dedo && e.touches.length === 1) {
+        const x = e.touches[0]!.clientX - dedo.x;
+        const y = e.touches[0]!.clientY - dedo.y;
+        if (dedo.haciaElCostado === null && Math.hypot(x, y) > 12) dedo.haciaElCostado = Math.abs(x) > Math.abs(y) * 1.5;
+        if (dedo.haciaElCostado) correr(x);
+      }
       if (!inicio || e.touches.length !== 2) return;
       e.preventDefault();
       const tam = limitar((inicio.tam * distancia(e)) / inicio.distancia);
@@ -162,6 +219,12 @@ export function Lectura({ id }: { id: string }) {
       cuadro = requestAnimationFrame(() => setVista((v) => ({ ...v, tam })));
     };
     const terminar = (e: TouchEvent) => {
+      if (dedo?.haciaElCostado) {
+        const x = e.type === 'touchend' ? e.changedTouches[0]!.clientX - dedo.x : 0;
+        const alcanza = Math.abs(x) > Math.min(90, m.clientWidth * 0.2);
+        if (!alcanza || !pasar.current?.(x < 0 ? 1 : -1)) correr(0, true);
+      }
+      dedo = null;
       if (!inicio || e.touches.length >= 2) return;
       inicio = null;
       setVista((v) => {
@@ -205,7 +268,8 @@ export function Lectura({ id }: { id: string }) {
 
   const cejilla = cancion.cejillaUso ?? cancion.cejilla;
   const tono = cancion.tono && transponerAcorde(cancion.tono, cancion.semitonos, ajustes.formato);
-  const encabezado = [cancion.titulo, cancion.artista, tono && `Tono ${tono}`, cejilla ? `Cejilla ${cejilla}` : '']
+  const lugar = posicion >= 0 ? `${posicion + 1} de ${recorrido.length}` : '';
+  const encabezado = [lugar, cancion.titulo, cancion.artista, tono && `Tono ${tono}`, cejilla ? `Cejilla ${cejilla}` : '']
     .filter(Boolean)
     .join(' · ');
   const subirTono = (paso: number) => void cambiar(id, { semitonos: (((cancion.semitonos + paso) % 12) + 18) % 12 - 6 });
@@ -214,6 +278,29 @@ export function Lectura({ id }: { id: string }) {
     void cambiar(id, { cejillaUso: nueva === cancion.cejilla ? null : nueva });
   };
   const nombreTono = nombrarCorrimiento(cancion.semitonos);
+
+  const versiones = versionesDe(cancion, todas);
+  const numero = versiones.findIndex((v) => v.id === id);
+  const esPreferida = preferidaDe(cancion, todas)?.id === id;
+  const verOtraVersion = () => {
+    barrasAlAbrir = true;
+    ir(`/c/${versiones[(numero + 1) % versiones.length]!.id}${idLista && `/${idLista}`}`, true);
+  };
+  const alternarPreferida = () => {
+    void (esPreferida ? dejarDePreferir(id) : preferir(id));
+    avisar(esPreferida ? 'Al buscar van a aparecer todas las versiones' : 'Al buscar va a aparecer esta versión');
+  };
+
+  const enHoy = !!hoy && hoy.borrada === null && hoy.temas.includes(id);
+  const alternarHoy = () => {
+    if (enHoy) {
+      void sacarTema(hoy.id, id);
+      avisar('Sacada de la lista de hoy', { nombre: 'Deshacer', hacer: () => void agregarAHoy(id) }, 4);
+    } else {
+      void agregarAHoy(id);
+      avisar('Agregada a la lista de hoy', { nombre: 'Ver lista', hacer: () => ir(`/lista/${idDeHoy()}`) }, 4);
+    }
+  };
 
   return (
     <div className="lectura">
@@ -254,6 +341,7 @@ export function Lectura({ id }: { id: string }) {
           <Hoja
             lineas={mostradas}
             encabezado={encabezado}
+            rasgueo={cancion.rasgueo}
             propuestos={conPropuestos && !vista.sinPropuestos}
             alAlternarPropuestos={alAlternarPropuestos}
             formato={ajustes.formato}
@@ -295,7 +383,7 @@ export function Lectura({ id }: { id: string }) {
             </button>
             <div className="barra-titulo">
               <strong>{cancion.titulo}</strong>
-              <span>{cancion.artista}</span>
+              <span>{lugar ? `${nombreDeLista(lista!)} · ${lugar}` : cancion.artista}</span>
             </div>
             <button className="boton" onClick={() => ir(`/acordes/${id}`)}>
               Acordes
@@ -305,6 +393,16 @@ export function Lectura({ id }: { id: string }) {
             </button>
           </header>
           <footer className="barra abajo">
+            {versiones.length > 1 && (
+              <div className="entero opciones">
+                <button className="boton ancho" aria-label="Ver la otra versión" onClick={verOtraVersion}>
+                  Versión {numero + 1} de {versiones.length} ›
+                </button>
+                <button className={`boton ancho ${esPreferida ? 'activo' : ''}`} aria-pressed={esPreferida} onClick={alternarPreferida}>
+                  {esPreferida ? '✓ Preferida' : 'Preferir esta'}
+                </button>
+              </div>
+            )}
             {(conPropuestos || hayRepetidas || !entra) && (
               <div className="entero opciones">
                 {!entra && (
@@ -375,6 +473,20 @@ export function Lectura({ id }: { id: string }) {
             >
               {cancion.favorita ? '★' : '☆'}
             </button>
+            <button className={`boton hoy ${enHoy ? 'activo' : ''}`} aria-label="En la lista de hoy" aria-pressed={enHoy} onClick={alternarHoy}>
+              {enHoy ? '✓' : '+'} Hoy
+            </button>
+            {posicion >= 0 && (
+              <div className="entero pasar">
+                <button className="boton" disabled={!anterior} aria-label={anterior ? `Anterior: ${anterior.titulo}` : 'Anterior'} onClick={() => pasar.current?.(-1)}>
+                  ‹
+                </button>
+                <button className={`boton ${siguiente ? 'principal' : ''}`} disabled={!siguiente} onClick={() => pasar.current?.(1)}>
+                  <span>{siguiente ? `Siguiente: ${siguiente.titulo}` : 'Es el último tema'}</span>
+                  {siguiente && ' ›'}
+                </button>
+              </div>
+            )}
           </footer>
         </>
       )}

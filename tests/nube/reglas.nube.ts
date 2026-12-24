@@ -5,14 +5,14 @@ import {
   collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, setLogLevel, Timestamp, updateDoc, type Firestore,
 } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { crearNube } from '../../src/nube/nubeFirestore';
+import { nubeDeCanciones, nubeDeListas } from '../../src/nube/nubeFirestore';
 import type { Cancion } from '../../src/datos/tipos';
-import { cancion, Dispositivo } from '../nubeDePrueba';
+import { cancion, ConListas, Dispositivo, lista } from '../nubeDePrueba';
 
 let entorno: RulesTestEnvironment;
 const como = (uid: string | null): Firestore =>
   (uid ? entorno.authenticatedContext(uid) : entorno.unauthenticatedContext()).firestore() as unknown as Firestore;
-const ficha = (db: Firestore, uid = 'duena', id = 'tema') => doc(db, 'usuarios', uid, 'canciones', id);
+const ficha = (db: Firestore, uid = 'duena', id = 'tema', carpeta = 'canciones') => doc(db, 'usuarios', uid, carpeta, id);
 const datos = (rev: number, mas = {}) => ({ titulo: 'Luna de cartón', rev, eliminada: false, sello: serverTimestamp(), ...mas });
 
 beforeAll(async () => {
@@ -34,6 +34,18 @@ describe('reglas', () => {
     await assertSucceeds(updateDoc(ficha(db), datos(2)));
   });
 
+  it('mis listas, igual que las canciones; cualquier otra carpeta, no', async () => {
+    const db = como('duena');
+    const deListas = (rev: number) => setDoc(ficha(db, 'duena', 'hoy', 'listas'), datos(rev));
+    await assertSucceeds(deListas(1));
+    await assertSucceeds(getDocs(collection(db, 'usuarios/duena/listas')));
+    await assertSucceeds(deListas(2));
+    await assertFails(deListas(2));
+    await assertFails(deleteDoc(ficha(db, 'duena', 'hoy', 'listas')));
+    await assertFails(setDoc(ficha(db, 'duena', 'x', 'otra'), datos(1)));
+    await assertFails(getDocs(collection(db, 'usuarios/duena/otra')));
+  });
+
   it.each([['otra persona con cuenta de Google', 'intrusa'], ['alguien sin entrar', null]])('%s no puede nada', async (_, uid) => {
     await assertSucceeds(setDoc(ficha(como('duena')), datos(1)));
     const db = como(uid);
@@ -43,6 +55,8 @@ describe('reglas', () => {
       await assertFails(setDoc(ficha(db, carpeta), datos(2)));
       await assertFails(setDoc(ficha(db, carpeta, 'nueva'), datos(1)));
       await assertFails(deleteDoc(ficha(db, carpeta)));
+      await assertFails(getDocs(collection(db, `usuarios/${carpeta}/listas`)));
+      await assertFails(setDoc(ficha(db, carpeta, 'nueva', 'listas'), datos(1)));
     }
   });
 
@@ -76,8 +90,9 @@ describe('reglas', () => {
 
 describe('sincronización contra Firestore', () => {
   const abiertos: Dispositivo[] = [];
+  const listas: ConListas[] = [];
   const abrir = (uid = 'duena') => {
-    const d = new Dispositivo({ para: () => crearNube(como(uid), uid) });
+    const d = new Dispositivo({ para: () => nubeDeCanciones(como(uid), uid) });
     abiertos.push(d);
     return d;
   };
@@ -85,7 +100,7 @@ describe('sincronización contra Firestore', () => {
     for (let i = 0; i < 150 && !listo(); i++) await new Promise((r) => setTimeout(r, 100));
     expect(listo()).toBe(true);
   };
-  beforeEach(() => () => abiertos.splice(0).forEach((d) => d.sinc.cerrar()));
+  beforeEach(() => () => [...abiertos.splice(0), ...listas.splice(0)].forEach((d) => d.sinc.cerrar()));
 
   it('lo del celular llega a la tablet, con todos sus datos', async () => {
     const celular = abrir();
@@ -128,6 +143,25 @@ describe('sincronización contra Firestore', () => {
     await hasta(() => celular.lista.size === 2 && tablet.lista.size === 2 && !celular.estado!.pendientes && !tablet.estado!.pendientes);
     expect(celular.ver).toEqual(['Luna de cartón|[Am]de la tablet', 'Luna de cartón|[Am]del celular']);
     expect(tablet.ver).toEqual(celular.ver);
+  });
+
+  it('las listas pasan de un dispositivo a otro', async () => {
+    const abrirListas = () => {
+      const d = new ConListas({ para: () => nubeDeListas(como('duena'), 'duena') });
+      listas.push(d);
+      return d;
+    };
+    const celular = abrirListas();
+    const pena = lista('Peña', ['a', 'b', 'c']);
+    celular.lista.set(pena.id, pena);
+    celular.sinc.conectar();
+    await hasta(() => celular.estado?.fase === 'al-dia');
+    const tablet = abrirListas();
+    tablet.sinc.conectar();
+    await hasta(() => tablet.lista.size === 1);
+    expect(tablet.lista.get(pena.id)).toEqual(pena);
+    tablet.cambiar(pena.id, { temas: ['c', 'a'] });
+    await hasta(() => celular.lista.get(pena.id)!.temas.join() === 'c,a');
   });
 
   it('otra cuenta ve que no tiene permiso y no sube nada', async () => {

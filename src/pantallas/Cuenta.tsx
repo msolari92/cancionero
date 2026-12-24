@@ -5,6 +5,21 @@ import { ir } from '../ruta';
 
 const cuantas = (n: number) => (n === 1 ? '1 canción' : `${n} canciones`);
 
+/** Las listas van aparte. Solo se nombran si tienen algún problema: lo demás ya lo cuentan las canciones. */
+function explicarListas({ sinc, listas }: EstadoDeCuenta): string {
+  if (!listas || sinc?.fase !== 'al-dia') return '';
+  switch (listas.fase) {
+    case 'sin-permiso':
+      return 'Las listas todavía no se pasan a los otros dispositivos: falta actualizar las reglas en la consola de Firebase. Las canciones, sí.';
+    case 'error':
+      return 'Algo falló al sincronizar las listas. Están guardadas en este dispositivo.';
+    case 'al-dia':
+      return listas.rechazadas ? 'Una lista no se pudo subir. Sigue guardada acá.' : '';
+    default:
+      return listas.pendientes ? 'Faltan pasar las listas a los otros dispositivos…' : '';
+  }
+}
+
 /** En palabras simples, qué está pasando. */
 export function explicar({ sinc }: EstadoDeCuenta): { texto: string; problema: boolean } {
   const n = sinc?.pendientes ?? 0;
@@ -37,6 +52,7 @@ export function Cuenta() {
   }, [disponible]);
   if (!disponible) return null;
   const { texto, problema } = explicar(nube);
+  const deListas = explicarListas(nube);
   return (
     <section>
       <h2>Mis dispositivos</h2>
@@ -46,8 +62,13 @@ export function Cuenta() {
           <p className={problema ? 'alerta' : ''} role="status">
             {texto}
           </p>
+          {deListas && (
+            <p className="alerta suave" role="status">
+              {deListas}
+            </p>
+          )}
           <div className="opciones">
-            {nube.sinc?.fase !== 'al-dia' && nube.sinc?.fase !== 'subiendo' && (
+            {((nube.sinc?.fase !== 'al-dia' && nube.sinc?.fase !== 'subiendo') || deListas) && (
               <button className="boton" onClick={reintentarAhora}>
                 Probar ahora
               </button>
@@ -81,7 +102,8 @@ export function Cuenta() {
 /** En el inicio, solo si algo quedó sin sincronizar un rato o hace falta hacer algo. */
 export function AvisoDeNube() {
   const nube = useNube();
-  const { fase, pendientes = 0 } = nube.sinc ?? {};
+  const { fase } = nube.sinc ?? {};
+  const pendientes = (nube.sinc?.pendientes ?? 0) + (nube.listas?.pendientes ?? 0);
   const atascada = nube.sesion === 'adentro' && pendientes > 0;
   const [paso, setPaso] = useState(false);
   useEffect(() => {
@@ -96,7 +118,9 @@ export function AvisoDeNube() {
     : fase === 'sin-permiso'
       ? 'Cuenta sin permiso'
       : atascada && paso
-        ? `${pendientes} sin sincronizar`
+        ? nube.sinc?.pendientes
+          ? `${pendientes} sin sincronizar`
+          : 'Listas sin sincronizar'
         : '';
   if (!texto) return null;
   return (

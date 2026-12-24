@@ -55,6 +55,8 @@ function Tablatura({ lineas, plegada, alPlegar }: { lineas: LineaDeTab[]; plegad
 interface Props {
   lineas: Linea[];
   encabezado: string;
+  /** Cómo se rasguea, o vacío. */
+  rasgueo: string;
   /** Si se ven los acordes propuestos, o null si la canción no tiene. */
   propuestos: boolean | null;
   alAlternarPropuestos: () => void;
@@ -97,7 +99,7 @@ function DibujoDeBloque({ bloque: b, formato, tabsPlegadas, alPlegarTabs }: Pick
   }
 }
 
-export const Hoja = memo(function Hoja({ lineas, encabezado, propuestos, alAlternarPropuestos, resumir, ...resto }: Props) {
+export const Hoja = memo(function Hoja({ lineas, encabezado, rasgueo, propuestos, alAlternarPropuestos, resumir, ...resto }: Props) {
   const estrofas = estrofasDe(lineas, resto.formato, resumir);
   return (
     <>
@@ -110,6 +112,11 @@ export const Hoja = memo(function Hoja({ lineas, encabezado, propuestos, alAlter
           </button>
         )}
       </div>
+      {rasgueo && (
+        <div className="rasgueo" aria-label={`Rasgueo: ${rasgueo}`}>
+          {rasgueo}
+        </div>
+      )}
       {estrofas.map((e, i) => (
         <div className="estrofa" key={i}>
           {e.map((b, j) => (

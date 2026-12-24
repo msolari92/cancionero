@@ -12,7 +12,7 @@ const IMPORTANTES: Campo[] = ['titulo', 'artista', 'cuerpo', 'tono', 'cejilla'];
 /** Si cambian en los dos lados, alcanza con quedarse con el cambio más nuevo. */
 const OTROS: Campo[] = [
   'grupoVersion', 'textoOriginal', 'descartado', 'enlace', 'notas', 'revisar', 'favorita', 'creada', 'actualizada', 'borrada',
-  'semitonos', 'cejillaUso', 'velocidad',
+  'semitonos', 'cejillaUso', 'velocidad', 'rasgueo', 'preferida',
 ];
 const CAMPOS = [...IMPORTANTES, ...OTROS];
 

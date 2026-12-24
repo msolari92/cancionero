@@ -141,6 +141,11 @@ describe('la misma canción en dos dispositivos sin señal', () => {
     expect(celular.lista.get(id)!.notas).toBe('una\n\notra');
   });
 
+  it('el rasgueo y la versión preferida pasan al otro, y manda la última elegida', async () => {
+    const id = await separados({ rasgueo: '↓ ↓↑', preferida: 100 }, { preferida: 200 });
+    expect(celular.lista.get(id)).toMatchObject({ rasgueo: '↓ ↓↑', preferida: 200 });
+  });
+
   it('si hicieron el mismo cambio, no se duplica', async () => {
     await separados({ cuerpo: '[Am]igual' }, { cuerpo: '[Am]igual' });
     expect(celular.ver).toEqual(['Luna de cartón|[Am]igual']);

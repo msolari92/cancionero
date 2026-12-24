@@ -1,50 +1,69 @@
 /**
- * Mantiene iguales las canciones de este dispositivo y las de la nube.
+ * Mantiene iguales las canciones (o las listas) de este dispositivo y las de la nube.
  *
- * Todo se guarda primero acá. Para cada canción se recuerda cómo estaba la última vez que coincidió con la nube
+ * Todo se guarda primero acá. De cada una se recuerda cómo estaba la última vez que coincidió con la nube
  * (`base`) y qué número de cambio tenía (`rev`). Lo que difiere de la base está pendiente de subir.
  * La nube solo acepta un cambio hecho sobre el último: si otro dispositivo se adelantó, se combinan.
  *
+ * Lo propio de las canciones está en canciones.ts y lo de las listas en combinarListas.ts.
  * No sabe nada de Firebase ni de pantallas, así se puede probar entero.
  */
-import type { Cancion } from '../datos/tipos';
-import { aCancion, combinar, contenidoDe, iguales, mismaMusica, mismoTema, otraVersion, type Contenido } from './combinar';
+export interface Cosa {
+  id: string;
+}
+interface Fondo {
+  borrada: number | null;
+}
 
-export interface Meta {
+export interface Meta<C> {
   id: string;
   rev: number;
-  base: Contenido | null;
+  base: C | null;
   /** Se borró para siempre en este dispositivo y falta avisarle a la nube. */
   borrar?: boolean;
 }
 
-export interface Remota {
+export interface Remota<C> {
   id: string;
   rev: number;
   /** Null: se borró para siempre. */
-  contenido: Contenido | null;
+  contenido: C | null;
 }
 
-export interface Lote {
-  remotas: Remota[];
+export interface Lote<C> {
+  remotas: Remota<C>[];
   /** Hora de la nube del último cambio recibido. */
   sello: number;
   /** La nube confirmó que no hay nada más nuevo. */
   alDia: boolean;
 }
 
-export interface Nube {
-  escuchar(desde: number, alLlegar: (l: Lote) => void, alFallar: (e: unknown) => void): () => void;
+export interface Nube<C> {
+  escuchar(desde: number, alLlegar: (l: Lote<C>) => void, alFallar: (e: unknown) => void): () => void;
   /** Escribe solo si la nube sigue en `rev`. Si no, devuelve lo que hay. */
-  subir(id: string, contenido: Contenido | null, rev: number): Promise<{ rev: number } | { otra: Remota }>;
+  subir(id: string, contenido: C | null, rev: number): Promise<{ rev: number } | { otra: Remota<C> }>;
 }
 
-export interface Almacen {
-  canciones(): ReadonlyMap<string, Cancion>;
-  metas(): ReadonlyMap<string, Meta>;
+export interface Almacen<T, C> {
+  cosas(): ReadonlyMap<string, T>;
+  metas(): ReadonlyMap<string, Meta<C>>;
   sello(): number;
   /** Cambia la memoria en el acto y después guarda en el dispositivo. */
-  aplicar(c: { canciones: Cancion[]; quitar: string[]; metas: Meta[]; sello?: number }): Promise<void>;
+  aplicar(c: { poner: T[]; quitar: string[]; metas: Meta<C>[]; sello?: number }): Promise<void>;
+}
+
+/** Lo que cambia entre una canción y una lista. `C` es lo que se comparte; `T`, eso más lo propio del dispositivo. */
+export interface Clase<T extends Cosa, C> {
+  contenidoDe(x: T): C;
+  /** Compara solo lo que se comparte. */
+  iguales(a: C, b: C): boolean;
+  /** Lo que cambió no alcanza para rescatar algo que se borró para siempre. */
+  mismoFondo(a: C, b: C): boolean;
+  armar(id: string, c: C, antes?: T): T;
+  /** Cambió acá y en la nube. */
+  juntar(local: T, base: C | null, remota: C, t: Trabajo<T, C>): void;
+  /** Llegó una que acá no estaba. */
+  estrenar(id: string, llega: C, t: Trabajo<T, C>): void;
 }
 
 export type Fase = 'conectando' | 'subiendo' | 'al-dia' | 'sin-conexion' | 'sin-permiso' | 'sin-cupo' | 'error';
@@ -52,7 +71,7 @@ export type Fase = 'conectando' | 'subiendo' | 'al-dia' | 'sin-conexion' | 'sin-
 export interface Estado {
   fase: Fase;
   pendientes: number;
-  /** Canciones que la nube no aceptó, por ejemplo por ser demasiado largas. */
+  /** Las que la nube no aceptó, por ejemplo por ser demasiado largas. */
   rechazadas: number;
 }
 
@@ -60,13 +79,13 @@ export interface Estado {
 const SOLAPE = 2 * 60 * 1000;
 const DE_A = 10;
 
-export function pendientes(a: Pick<Almacen, 'canciones' | 'metas'>): string[] {
+function pendientes<T extends C & Cosa, C>(clase: Clase<T, C>, a: Almacen<T, C>): string[] {
   const ids: string[] = [];
-  for (const c of a.canciones().values()) {
+  for (const c of a.cosas().values()) {
     const base = a.metas().get(c.id)?.base;
-    if (!base || !iguales(c, base)) ids.push(c.id);
+    if (!base || !clase.iguales(c, base)) ids.push(c.id);
   }
-  for (const m of a.metas().values()) if (m.borrar && !a.canciones().has(m.id)) ids.push(m.id);
+  for (const m of a.metas().values()) if (m.borrar && !a.cosas().has(m.id)) ids.push(m.id);
   return ids;
 }
 
@@ -80,120 +99,87 @@ function faseDelError(e: unknown): Fase {
 const esRechazo = (e: unknown) => /invalid-argument|out-of-range/.test(String((e as { code?: unknown } | null)?.code ?? ''));
 
 /** Los cambios de un lote se juntan y se guardan de una vez. */
-class Trabajo {
-  readonly canciones: Map<string, Cancion>;
-  readonly metas: Map<string, Meta>;
+export class Trabajo<T extends Cosa, C> {
+  readonly cosas: Map<string, T>;
+  readonly metas: Map<string, Meta<C>>;
   private cambiadas = new Set<string>();
   private conMeta = new Set<string>();
   readonly duplicadas: string[] = [];
+  readonly reemplazos: [viejo: string, nuevo: string][] = [];
 
-  constructor(a: Almacen) {
-    this.canciones = new Map(a.canciones());
+  constructor(a: Almacen<T, C>) {
+    this.cosas = new Map(a.cosas());
     this.metas = new Map(a.metas());
   }
-  poner(c: Cancion): void {
-    this.canciones.set(c.id, c);
+  poner(c: T): void {
+    this.cosas.set(c.id, c);
     this.cambiadas.add(c.id);
   }
   quitar(id: string): void {
-    this.canciones.delete(id);
+    this.cosas.delete(id);
     this.cambiadas.add(id);
   }
-  anotar(m: Meta): void {
+  anotar(m: Meta<C>): void {
     this.metas.set(m.id, m);
     this.conMeta.add(m.id);
   }
   resultado() {
     const ids = [...this.cambiadas];
     return {
-      canciones: ids.flatMap((id) => this.canciones.get(id) ?? []),
-      quitar: ids.filter((id) => !this.canciones.has(id)),
+      poner: ids.flatMap((id) => this.cosas.get(id) ?? []),
+      quitar: ids.filter((id) => !this.cosas.has(id)),
       metas: [...this.conMeta].map((id) => this.metas.get(id)!),
     };
   }
 }
 
 /** `manda`: la nube rechazó un cambio y esto es lo que tiene, aunque su número sea más bajo (por ejemplo, si se vació). */
-function recibir(r: Remota, t: Trabajo, manda: boolean): void {
+function recibir<T extends C & Cosa, C extends Fondo>(clase: Clase<T, C>, r: Remota<C>, t: Trabajo<T, C>, manda: boolean): void {
   const meta = t.metas.get(r.id);
   if (meta && r.rev <= meta.rev && !manda) return;
-  const local = t.canciones.get(r.id);
-  const alDia: Meta = { id: r.id, rev: r.rev, base: r.contenido };
+  const local = t.cosas.get(r.id);
+  const alDia: Meta<C> = { id: r.id, rev: r.rev, base: r.contenido };
 
   if (!r.contenido) {
     // Se borró para siempre en otro lado. Si acá tenía cambios sin subir, se conserva y vuelve a la nube
-    const sinCambios = meta?.base && local && iguales(local, meta.base);
+    const sinCambios = meta?.base && local && clase.iguales(local, meta.base);
     if (local && (sinCambios || local.borrada !== null)) t.quitar(r.id);
     t.anotar(alDia);
     return;
   }
   if (local) {
-    if (iguales(local, r.contenido) || (meta?.base && iguales(local, meta.base))) {
-      if (!iguales(local, r.contenido)) t.poner(aCancion(r.id, r.contenido, local.tocada));
-    } else {
-      const { contenido, copia } = combinar(contenidoDe(local), meta?.base ?? null, r.contenido);
-      t.poner(aCancion(r.id, contenido, local.tocada));
-      if (copia) {
-        t.poner(otraVersion(copia));
-        t.duplicadas.push(copia.titulo);
-      }
-    }
+    if (clase.iguales(local, r.contenido) || (meta?.base && clase.iguales(local, meta.base))) {
+      if (!clase.iguales(local, r.contenido)) t.poner(clase.armar(r.id, r.contenido, local));
+    } else clase.juntar(local, meta?.base ?? null, r.contenido, t);
     t.anotar(alDia);
     return;
   }
-  if (meta?.borrar && meta.base && mismaMusica(meta.base, r.contenido)) {
+  if (meta?.borrar && meta.base && clase.mismoFondo(meta.base, r.contenido)) {
     // Acá se borró para siempre y en el otro lado no se corrigió nada importante
     t.anotar({ ...alDia, borrar: true });
     return;
   }
-
-  // Es nueva acá. Si ya estaba, traída por separado en cada dispositivo, quedan como una sola
-  const sinSubir = [...t.canciones.values()].filter((c) => !t.metas.has(c.id) && mismoTema(c, r.contenido!));
-  const gemela = sinSubir.find((c) => c.borrada === null && r.contenido!.borrada === null && c.cuerpo === r.contenido!.cuerpo);
+  clase.estrenar(r.id, r.contenido, t);
   t.anotar(alDia);
-  if (gemela) {
-    const { contenido, copia } = combinar({ ...contenidoDe(gemela), titulo: r.contenido.titulo }, null, r.contenido);
-    contenido.grupoVersion = r.contenido.grupoVersion;
-    contenido.favorita = gemela.favorita || r.contenido.favorita;
-    contenido.artista ||= gemela.artista;
-    // Distinto tono o cejilla: son dos versiones
-    if (!copia || (gemela.tono === r.contenido.tono && gemela.cejilla === r.contenido.cejilla)) {
-      t.quitar(gemela.id);
-      t.poner(aCancion(r.id, contenido, gemela.tocada));
-      return;
-    }
-  }
-  t.poner(aCancion(r.id, r.contenido));
-  juntarVersiones(r.id, t);
 }
 
-/** Las versiones de un mismo tema comparten grupo, aunque se hayan traído en dispositivos distintos. */
-function juntarVersiones(id: string, t: Trabajo): void {
-  const nueva = t.canciones.get(id)!;
-  const parientes = [...t.canciones.values()].filter((c) => c.id !== id && c.grupoVersion !== nueva.grupoVersion && mismoTema(c, nueva));
-  if (!parientes.length || nueva.borrada !== null) return;
-  const grupos = new Set([nueva, ...parientes].map((c) => c.grupoVersion));
-  // Todos los dispositivos eligen el mismo, así no se corrigen unos a otros para siempre
-  const elegido = [...grupos].sort()[0]!;
-  for (const c of t.canciones.values()) {
-    if (grupos.has(c.grupoVersion) && c.grupoVersion !== elegido) t.poner({ ...c, grupoVersion: elegido });
-  }
-}
-
-export class Sincronizador {
+export class Sincronizador<T extends C & Cosa, C extends Fondo> {
   private cola: Promise<void> = Promise.resolve();
   private soltar: (() => void) | null = null;
   private alDia = false;
   private cerrado = false;
-  private rechazadas = new Map<string, Cancion | undefined>();
+  private rechazadas = new Map<string, T | undefined>();
   private fase: Fase = 'conectando';
 
   constructor(
-    private readonly almacen: Almacen,
-    private readonly nube: Nube,
+    private readonly clase: Clase<T, C>,
+    private readonly almacen: Almacen<T, C>,
+    private readonly nube: Nube<C>,
     private readonly alCambiar: (e: Estado) => void = () => {},
     /** Se guardaron dos versiones de estos temas porque cambiaron en dos dispositivos. */
     private readonly alDuplicar: (titulos: string[]) => void = () => {},
+    /** La misma, traída en dos dispositivos, quedó con el nombre interno de la que ya estaba en la nube. */
+    private readonly alReemplazar: (cambios: [viejo: string, nuevo: string][]) => void = () => {},
   ) {}
 
   /** Empieza, o vuelve a intentar después de un error. */
@@ -251,22 +237,23 @@ export class Sincronizador {
   private pasarA(fase: Fase): void {
     if (this.cerrado) return;
     this.fase = fase;
-    const porSubir = pendientes(this.almacen).length;
+    const porSubir = pendientes(this.clase, this.almacen).length;
     this.alCambiar({ fase, pendientes: porSubir, rechazadas: this.rechazadas.size });
   }
 
-  private async recibirLote({ remotas, sello, alDia }: Lote): Promise<void> {
+  private async recibirLote({ remotas, sello, alDia }: Lote<C>): Promise<void> {
     await this.incorporar(remotas, Math.max(sello, this.almacen.sello()));
     if (!alDia) return;
     this.alDia = true;
     await this.subirPendientes();
   }
 
-  private async incorporar(remotas: Remota[], sello?: number, manda = false): Promise<void> {
+  private async incorporar(remotas: Remota<C>[], sello?: number, manda = false): Promise<void> {
     if (!remotas.length) return;
-    const t = new Trabajo(this.almacen);
-    for (const r of remotas) recibir(r, t, manda);
+    const t = new Trabajo<T, C>(this.almacen);
+    for (const r of remotas) recibir(this.clase, r, t, manda);
     await this.almacen.aplicar({ ...t.resultado(), sello });
+    if (t.reemplazos.length) this.alReemplazar(t.reemplazos);
     if (t.duplicadas.length) this.alDuplicar(t.duplicadas);
   }
 
@@ -274,18 +261,18 @@ export class Sincronizador {
     // Antes de subir hay que saber qué hay en la nube, para no duplicar
     if (!this.alDia) return;
     for (;;) {
-      const faltan = pendientes(this.almacen).filter(
-        (id) => !this.rechazadas.has(id) || this.rechazadas.get(id) !== this.almacen.canciones().get(id),
+      const faltan = pendientes(this.clase, this.almacen).filter(
+        (id) => !this.rechazadas.has(id) || this.rechazadas.get(id) !== this.almacen.cosas().get(id),
       );
       if (!faltan.length || this.cerrado) break;
       this.pasarA('subiendo');
-      const otras: Remota[] = [];
-      const metas: Meta[] = [];
+      const otras: Remota<C>[] = [];
+      const metas: Meta<C>[] = [];
       let error: unknown = null;
       await Promise.all(
         faltan.slice(0, DE_A).map(async (id) => {
-          const c = this.almacen.canciones().get(id);
-          const contenido = c ? contenidoDe(c) : null;
+          const c = this.almacen.cosas().get(id);
+          const contenido = c ? this.clase.contenidoDe(c) : null;
           try {
             const r = await this.nube.subir(id, contenido, this.almacen.metas().get(id)?.rev ?? 0);
             if ('otra' in r) otras.push(r.otra);
@@ -297,7 +284,7 @@ export class Sincronizador {
           }
         }),
       );
-      if (metas.length) await this.almacen.aplicar({ canciones: [], quitar: [], metas });
+      if (metas.length) await this.almacen.aplicar({ poner: [], quitar: [], metas });
       await this.incorporar(otras, undefined, true);
       if (error) throw error;
     }

@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { avisar } from '../avisos';
 import { convertirAcorde, type FormatoAcordes } from '../acordes/formatearAcorde';
-import { cambiarAjustes, limpiarDominio, pideVersionPC, SITIOS_INICIALES, soloParaVer, useAjustes, type Sitio } from '../datos/ajustes';
+import {
+  cambiarAjustes, limpiarDominio, pideVersionPC, SITIOS_INICIALES, soloParaVer, useAjustes, verAjustes, type Sitio,
+} from '../datos/ajustes';
+import { bajarRespaldo, ultimoRespaldo } from '../datos/bajarRespaldo';
+import { cajonDeListas, nombreDeLista, verListas } from '../datos/listas';
 import { guardarTalCual, verTodas } from '../datos/repositorio';
 import {
-  compararRespaldo, crearRespaldo, leerRespaldo, nombreDeArchivo, resolverRespaldo, type Comparacion, type Eleccion,
+  compararListas, compararRespaldo, leerRespaldo, resolverListas, resolverRespaldo, type AjustesGuardados, type Comparacion,
+  type ComparacionDeListas, type Eleccion,
 } from '../datos/respaldo';
-import { useCanciones } from '../datos/useCanciones';
+import { useCanciones, useListas } from '../datos/useCanciones';
 import { instalar, useSePuedeInstalar } from '../instalar';
 import { useNube } from '../nube/cuenta';
 import { ir } from '../ruta';
@@ -30,7 +35,7 @@ export function Ajustes() {
   const todas = useCanciones();
   const sePuedeInstalar = useSePuedeInstalar();
   const formato = (cambios: Partial<FormatoAcordes>) => cambiarAjustes({ formato: { ...a.formato, ...cambios } });
-  const enPapelera = todas.filter((c) => c.borrada !== null).length;
+  const enPapelera = [...todas, ...useListas()].filter((x) => x.borrada !== null).length;
 
   return (
     <Pagina titulo="Ajustes">
@@ -175,31 +180,43 @@ function Sitios({ sitios }: { sitios: Sitio[] }) {
   );
 }
 
+interface Hallado {
+  canciones: Comparacion;
+  listas: ComparacionDeListas;
+  /** Los del archivo, si son distintos de los de este dispositivo. */
+  ajustes: AjustesGuardados | null;
+}
+
+function compararTodo(contenido: string): Hallado {
+  const r = leerRespaldo(contenido);
+  const { formato, tema, sitios, resumir } = verAjustes();
+  const cambian = r.ajustes && JSON.stringify(r.ajustes) !== JSON.stringify({ formato, tema, sitios, resumir });
+  return {
+    canciones: compararRespaldo(verTodas(), r),
+    listas: compararListas(verListas(), r),
+    ajustes: cambian ? r.ajustes : null,
+  };
+}
+
+const nombrar = (canciones: number, listas: number): string =>
+  [
+    (canciones > 0 || !listas) && (canciones === 1 ? '1 canción' : `${canciones} canciones`),
+    listas > 0 && (listas === 1 ? '1 lista' : `${listas} listas`),
+  ].filter(Boolean).join(' y ');
+
 function CopiaDeRespaldo() {
   const archivo = useRef<HTMLInputElement>(null);
-  const [comparacion, setComparacion] = useState<Comparacion | null>(null);
+  const [comparacion, setComparacion] = useState<Hallado | null>(null);
+  const [conAjustes, setConAjustes] = useState(false);
   const [error, setError] = useState('');
+  const [ultimo, setUltimo] = useState(ultimoRespaldo);
   const { sesion } = useNube();
-
-  const guardar = () => {
-    const respaldo = crearRespaldo(verTodas());
-    if (!respaldo.canciones.length) {
-      avisar('Todavía no hay canciones para guardar');
-      return;
-    }
-    const url = URL.createObjectURL(new Blob([JSON.stringify(respaldo, null, 1)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nombreDeArchivo();
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    avisar(`Respaldo de ${respaldo.canciones.length} canciones en Descargas`);
-  };
 
   const leer = async (f: File) => {
     setError('');
+    setConAjustes(false);
     try {
-      setComparacion(compararRespaldo(verTodas(), leerRespaldo(await f.text())));
+      setComparacion(compararTodo(await f.text()));
     } catch (e) {
       setComparacion(null);
       setError(e instanceof Error ? e.message : 'No pude leer ese archivo.');
@@ -207,11 +224,19 @@ function CopiaDeRespaldo() {
   };
 
   const aplicar = async (eleccion: Eleccion) => {
-    const lista = resolverRespaldo(comparacion!, eleccion);
-    await guardarTalCual(lista);
+    const canciones = resolverRespaldo(comparacion!.canciones, eleccion);
+    const listas = resolverListas(comparacion!.listas, eleccion);
+    if (canciones.length) await guardarTalCual(canciones);
+    if (listas.length) await cajonDeListas.escribir(listas);
+    if (conAjustes && comparacion!.ajustes) cambiarAjustes(comparacion!.ajustes);
     setComparacion(null);
-    avisar(lista.length ? `Listo: ${lista.length} canciones recuperadas` : 'No hubo cambios');
+    const algo = canciones.length + listas.length;
+    avisar(algo ? `Listo, recuperé ${nombrar(canciones.length, listas.length)}` : conAjustes ? 'Ajustes recuperados' : 'No hubo cambios');
   };
+  const nuevas = comparacion ? comparacion.canciones.nuevas.length + comparacion.listas.nuevas.length : 0;
+  const distintas = comparacion
+    ? [...comparacion.canciones.distintas.map((d) => d.mia.titulo), ...comparacion.listas.distintas.map((d) => `lista ${nombreDeLista(d.mia)}`)]
+    : [];
 
   return (
     <section>
@@ -219,10 +244,18 @@ function CopiaDeRespaldo() {
       <p className="chico">
         {sesion === 'adentro'
           ? 'Las canciones también están en tu cuenta. Igual conviene guardar un respaldo en un archivo cada tanto.'
-          : 'Por ahora las canciones viven solo en este dispositivo. Guardá un respaldo cada tanto.'}
+          : 'Por ahora las canciones viven solo en este dispositivo. Guardá un respaldo cada tanto.'}{' '}
+        El archivo lleva las canciones, las listas y tus ajustes.
+        {ultimo > 0 && ` Último respaldo desde acá: ${new Date(ultimo).toLocaleDateString('es-AR')}.`}
       </p>
       <div className="opciones">
-        <button className="boton" onClick={guardar}>
+        <button
+          className="boton"
+          onClick={() => {
+            bajarRespaldo();
+            setUltimo(ultimoRespaldo());
+          }}
+        >
           Guardar respaldo
         </button>
         <button className="boton" onClick={() => archivo.current?.click()}>
@@ -245,13 +278,22 @@ function CopiaDeRespaldo() {
         <div className="cartel">
           <h3>Qué hay en el respaldo</h3>
           <ul>
-            <li>{comparacion.nuevas.length} que no tenés acá</li>
-            <li>{comparacion.iguales} iguales a las tuyas (no se tocan)</li>
-            <li>{comparacion.distintas.length} que tenés, pero con cambios</li>
+            <li>No tenés acá: {nombrar(comparacion.canciones.nuevas.length, comparacion.listas.nuevas.length)}</li>
+            <li>Iguales a las tuyas (no se tocan): {nombrar(comparacion.canciones.iguales, comparacion.listas.iguales)}</li>
+            <li>Tenés, pero con cambios: {nombrar(comparacion.canciones.distintas.length, comparacion.listas.distintas.length)}</li>
           </ul>
-          {comparacion.distintas.length > 0 ? (
+          {comparacion.ajustes && (
+            <label className="marcar">
+              <input type="checkbox" checked={conAjustes} onChange={(e) => setConAjustes(e.target.checked)} />
+              <span>Usar también los ajustes del respaldo: cifrado, colores y sitios. Reemplazan a los de este dispositivo.</span>
+            </label>
+          )}
+          {distintas.length > 0 ? (
             <>
-              <p>Distintas: {comparacion.distintas.slice(0, 5).map((d) => d.mia.titulo).join(', ')}{comparacion.distintas.length > 5 && '…'}</p>
+              <p>
+                Distintas: {distintas.slice(0, 5).join(', ')}
+                {distintas.length > 5 && '…'}
+              </p>
               <button className="boton principal" onClick={() => void aplicar('las-dos')}>
                 Conservar las dos versiones
               </button>
@@ -264,7 +306,11 @@ function CopiaDeRespaldo() {
             </>
           ) : (
             <button className="boton principal" onClick={() => void aplicar('mias')}>
-              {comparacion.nuevas.length ? `Traer ${comparacion.nuevas.length}` : 'Entendido'}
+              {nuevas
+                ? `Traer ${nombrar(comparacion.canciones.nuevas.length, comparacion.listas.nuevas.length)}`
+                : conAjustes
+                  ? 'Usar esos ajustes'
+                  : 'Entendido'}
             </button>
           )}
           <button className="boton" onClick={() => setComparacion(null)}>

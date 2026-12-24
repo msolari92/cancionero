@@ -1,6 +1,6 @@
 /** Base de datos del dispositivo. La usan la app y el service worker (por eso acá no hay nada de pantalla). */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Cancion } from './tipos';
+import type { Cancion, Lista } from './tipos';
 
 /** Texto recibido por Compartir, esperando que la app lo abra. */
 export interface Recibido {
@@ -32,6 +32,28 @@ export function abrirDB(): Promise<IDBPDatabase<Esquema>> {
     throw e;
   });
   return abierta;
+}
+
+interface EsquemaDeListas extends DBSchema {
+  listas: { key: string; value: Lista };
+}
+
+let abiertaListas: Promise<IDBPDatabase<EsquemaDeListas>> | null = null;
+
+/** Las listas van en una base aparte: así no hubo que cambiar la de las canciones, que no corre ningún riesgo. */
+export function abrirListas(): Promise<IDBPDatabase<EsquemaDeListas>> {
+  abiertaListas ??= openDB<EsquemaDeListas>('cancionero-listas', 1, {
+    upgrade(db) {
+      db.createObjectStore('listas', { keyPath: 'id' });
+    },
+    terminated() {
+      abiertaListas = null;
+    },
+  }).catch((e: unknown) => {
+    abiertaListas = null;
+    throw e;
+  });
+  return abiertaListas;
 }
 
 export async function dejarEnBandeja(r: Recibido): Promise<void> {

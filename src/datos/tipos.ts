@@ -29,14 +29,40 @@ export interface Cancion {
   cejillaUso: number | null;
   /** Velocidad del scroll automático, de 1 a 30, o 0 si nunca se eligió. */
   velocidad: number;
+  /** Cómo se rasguea: "↓ ↓↑ ↑↓↑". Se ve arriba de la letra. */
+  rasgueo: string;
+  /** Cuándo se eligió como la preferida entre las versiones del tema, o 0. Manda la última elegida. */
+  preferida: number;
 }
 
-type AlTocar = Pick<Cancion, 'semitonos' | 'cejillaUso' | 'velocidad'>;
+type AlTocar = Pick<Cancion, 'semitonos' | 'cejillaUso' | 'velocidad' | 'rasgueo' | 'preferida'>;
 
 /** Las canciones guardadas antes de que existieran los datos de cómo se toca, los toman con su valor inicial. */
 export function completar<T extends object>(c: T): Omit<T, keyof AlTocar> & AlTocar {
   const o = c as Partial<AlTocar>;
-  return { ...c, semitonos: o.semitonos ?? 0, cejillaUso: o.cejillaUso ?? null, velocidad: o.velocidad ?? 0 };
+  return {
+    ...c,
+    semitonos: o.semitonos ?? 0,
+    cejillaUso: o.cejillaUso ?? null,
+    velocidad: o.velocidad ?? 0,
+    rasgueo: o.rasgueo ?? '',
+    preferida: o.preferida ?? 0,
+  };
+}
+
+/** Una lista de temas para tocar seguidos. */
+export interface Lista {
+  id: string;
+  /** Vacío si es la lista de un día y no se le puso nombre. */
+  nombre: string;
+  /** "2027-01-05" si nació como la lista de ese día. */
+  dia: string;
+  /** Identificadores de canciones, en el orden en que se tocan. */
+  temas: string[];
+  creada: number;
+  actualizada: number;
+  /** Cuándo fue a la papelera, o null. */
+  borrada: number | null;
 }
 
 /** Cuánto hay que correr los acordes escritos para mostrar los que se tocan. */

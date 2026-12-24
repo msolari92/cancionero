@@ -10,6 +10,7 @@ import type { Cancion } from '../datos/tipos';
 import { useCancion } from '../datos/useCanciones';
 import { importar, leerEditado, type Descartado } from '../importar/importar';
 import { ir, volver } from '../ruta';
+import { Rasgueo } from './Rasgueo';
 import { Pagina } from './Simples';
 
 const MOTIVOS: Record<Cancion['revisar'][number], string> = {
@@ -47,6 +48,7 @@ function Formulario({ cancion }: { cancion: Cancion }) {
     cejilla: cancion.cejilla,
     enlace: cancion.enlace,
     notas: cancion.notas,
+    rasgueo: cancion.rasgueo,
     cuerpo: convertirCuerpo(cancion.cuerpo, formato),
     descartado: cancion.descartado,
   }));
@@ -61,6 +63,7 @@ function Formulario({ cancion }: { cancion: Cancion }) {
       artista: f.artista.trim(),
       tono: f.tono.trim(),
       enlace: ponerHttps(f.enlace),
+      rasgueo: f.rasgueo.trim(),
       cuerpo: leerEditado(f.cuerpo),
       revisar: [],
     });
@@ -126,6 +129,7 @@ function Formulario({ cancion }: { cancion: Cancion }) {
             </select>
           </label>
         </div>
+        <Rasgueo valor={f.rasgueo} alCambiar={(rasgueo) => poner({ rasgueo })} />
         <label>
           Letra y acordes
           <small>

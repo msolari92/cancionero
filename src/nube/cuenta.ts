@@ -2,9 +2,12 @@
 import { useSyncExternalStore } from 'react';
 import { avisar } from '../avisos';
 import { dejarGuardado, leerGuardado } from '../datos/ajustes';
+import { cajonDeListas, reemplazarEnListas } from '../datos/listas';
 import { recibirDeLaNube, suscribir, verMapa } from '../datos/repositorio';
+import { CANCIONES } from './canciones';
+import { LISTAS } from './combinarListas';
 import { CONFIG } from './config';
-import { anotarEnMemoria, cargarFichas, guardarFichas, verFichas, verSello } from './fichas';
+import { fichasDeCanciones, fichasDeListas, type Fichas } from './fichas';
 import { Sincronizador, type Almacen, type Estado } from './sincronizador';
 
 export interface EstadoDeCuenta {
@@ -12,7 +15,10 @@ export interface EstadoDeCuenta {
   correo: string;
   /** Había entrado y la sesión se perdió: hay que volver a entrar para seguir sincronizando. */
   caida: boolean;
+  /** Cómo van las canciones. */
   sinc: Estado | null;
+  /** Cómo van las listas. Van aparte: si fallan, las canciones siguen. */
+  listas: Estado | null;
 }
 
 const recordada = () => leerGuardado<{ correo: string } | null>('cuenta', null);
@@ -22,6 +28,7 @@ let estado: EstadoDeCuenta = {
   correo: recordada()?.correo ?? '',
   caida: false,
   sinc: null,
+  listas: null,
 };
 const oyentes = new Set<() => void>();
 function poner(cambios: Partial<EstadoDeCuenta>): void {
@@ -34,82 +41,118 @@ export const useNube = (): EstadoDeCuenta =>
     return () => oyentes.delete(f);
   }, () => estado);
 
-const almacen: Almacen = {
-  canciones: verMapa,
-  metas: verFichas,
-  sello: verSello,
-  async aplicar({ canciones, quitar, metas, sello }) {
-    anotarEnMemoria(metas, sello);
-    // Primero las canciones: si no se pudieron guardar, la próxima vez se vuelven a pedir
-    if (canciones.length || quitar.length) await recibirDeLaNube(canciones, quitar);
-    await guardarFichas(metas, sello);
+const almacenDe = <T, C>(
+  cosas: () => ReadonlyMap<string, T>,
+  recibir: (poner: T[], quitar: string[]) => Promise<void>,
+  fichas: Fichas<C>,
+): Almacen<T, C> => ({
+  cosas,
+  metas: fichas.verFichas,
+  sello: fichas.verSello,
+  async aplicar({ poner, quitar, metas, sello }) {
+    fichas.anotarEnMemoria(metas, sello);
+    // Primero lo que se ve: si no se pudo guardar, la próxima vez se vuelve a pedir
+    if (poner.length || quitar.length) await recibir(poner, quitar);
+    await fichas.guardar(metas, sello);
   },
-};
+});
+const deCanciones = almacenDe(verMapa, recibirDeLaNube, fichasDeCanciones);
+const deListas = almacenDe(cajonDeListas.verMapa, cajonDeListas.aplicar, fichasDeListas);
 
 const ESPERA = { cambio: 1200, minima: 15_000, maxima: 5 * 60_000 };
 
-/** Sincroniza mientras haya sesión. Si la app está abierta en dos ventanas, lo hace una sola. */
-function sincronizar(firebase: typeof import('./firebase'), uid: string): () => void {
-  const fin = new AbortController();
-  let sinc: Sincronizador | null = null;
+/** Lo que hace falta de un sincronizador para tenerlo andando. */
+type EnMarcha = Pick<Sincronizador<never, never>, 'conectar' | 'subir' | 'cerrar'>;
+
+/** Tiene un sincronizador al día hasta que termine la sesión: sube los cambios, y si algo falla vuelve a probar. */
+function mantener(
+  fin: AbortSignal,
+  mirarCambios: (f: () => void) => () => void,
+  anotar: (e: Estado) => void,
+  armar: (alCambiar: (e: Estado) => void) => EnMarcha,
+): void {
   let porCambio: ReturnType<typeof setTimeout> | undefined;
   let porError: ReturnType<typeof setTimeout> | undefined;
   let espera = ESPERA.minima;
+  let fase: Estado['fase'] = 'conectando';
 
+  const sinc = armar((e) => {
+    fase = e.fase;
+    anotar(e);
+    if (fase === 'al-dia') espera = ESPERA.minima;
+    if (fase === 'sin-conexion' || fase === 'error' || fase === 'sin-cupo') {
+      clearTimeout(porError);
+      porError = setTimeout(reintentar, espera);
+      espera = Math.min(espera * 2, ESPERA.maxima);
+    }
+  });
   const reintentar = () => {
     clearTimeout(porError);
-    sinc?.conectar();
+    sinc.conectar();
   };
   const alVolver = () => {
     if (document.visibilityState === 'hidden') {
       clearTimeout(porCambio);
-      void sinc?.subir();
-    } else if (estado.sinc && estado.sinc.fase !== 'al-dia' && estado.sinc.fase !== 'subiendo') reintentar();
+      void sinc.subir();
+    } else if (fase !== 'al-dia' && fase !== 'subiendo') reintentar();
+  };
+  const dejarDeMirar = mirarCambios(() => {
+    clearTimeout(porCambio);
+    porCambio = setTimeout(() => void sinc.subir(), ESPERA.cambio);
+  });
+  window.addEventListener('online', reintentar, { signal: fin });
+  window.addEventListener(REINTENTAR, reintentar, { signal: fin });
+  document.addEventListener('visibilitychange', alVolver, { signal: fin });
+  fin.addEventListener('abort', () => {
+    dejarDeMirar();
+    clearTimeout(porCambio);
+    clearTimeout(porError);
+    sinc.cerrar();
+  });
+  sinc.conectar();
+}
+
+/** Sincroniza mientras haya sesión. Si la app está abierta en dos ventanas, lo hace una sola. */
+function sincronizar(firebase: typeof import('./firebase'), uid: string): () => void {
+  const fin = new AbortController();
+  const nubes = firebase.nubesDe(uid);
+  const conError = (parte: 'sinc' | 'listas') => (e: unknown) => {
+    if (fin.signal.aborted) return;
+    console.error('No se pudo empezar a sincronizar', e);
+    poner({ [parte]: { fase: 'error', pendientes: 0, rechazadas: 0 } });
   };
 
-  const trabajar = async () => {
-    await cargarFichas(uid);
+  const canciones = async () => {
+    await fichasDeCanciones.cargar(uid);
     if (fin.signal.aborted) return;
-    sinc = new Sincronizador(
-      almacen,
-      firebase.nubeDe(uid),
-      (e) => {
-        poner({ sinc: e });
-        if (e.fase === 'al-dia') espera = ESPERA.minima;
-        if (e.fase === 'sin-conexion' || e.fase === 'error' || e.fase === 'sin-cupo') {
-          clearTimeout(porError);
-          porError = setTimeout(reintentar, espera);
-          espera = Math.min(espera * 2, ESPERA.maxima);
-        }
-      },
-      (titulos) => avisar(`“${titulos[0]}” cambió en dos dispositivos: guardé las dos versiones`, undefined, 8),
+    mantener(fin.signal, suscribir, (sinc) => poner({ sinc }), (alCambiar) =>
+      new Sincronizador(
+        CANCIONES,
+        deCanciones,
+        nubes.canciones,
+        alCambiar,
+        (titulos) => avisar(`“${titulos[0]}” cambió en dos dispositivos: guardé las dos versiones`, undefined, 8),
+        (cambios) => void reemplazarEnListas(cambios),
+      ),
     );
-    const dejarDeMirar = suscribir(() => {
-      clearTimeout(porCambio);
-      porCambio = setTimeout(() => void sinc?.subir(), ESPERA.cambio);
-    });
-    window.addEventListener('online', reintentar, { signal: fin.signal });
-    window.addEventListener(REINTENTAR, reintentar, { signal: fin.signal });
-    document.addEventListener('visibilitychange', alVolver, { signal: fin.signal });
-    sinc.conectar();
-    await new Promise<void>((listo) => fin.signal.addEventListener('abort', () => listo()));
-    dejarDeMirar();
+  };
+  const listas = async () => {
+    await fichasDeListas.cargar(uid);
+    if (fin.signal.aborted) return;
+    mantener(fin.signal, cajonDeListas.suscribir, (e) => poner({ listas: e }), (alCambiar) =>
+      new Sincronizador(LISTAS, deListas, nubes.listas, alCambiar),
+    );
+  };
+  const trabajar = async () => {
+    await Promise.all([canciones().catch(conError('sinc')), listas().catch(conError('listas'))]);
+    if (!fin.signal.aborted) await new Promise<void>((listo) => fin.signal.addEventListener('abort', () => listo()));
   };
   const empezar = navigator.locks
     ? navigator.locks.request('cancionero-nube', { signal: fin.signal }, trabajar)
     : trabajar();
-  Promise.resolve(empezar).catch((e: unknown) => {
-    if (fin.signal.aborted) return;
-    console.error('No se pudo empezar a sincronizar', e);
-    poner({ sinc: { fase: 'error', pendientes: 0, rechazadas: 0 } });
-  });
+  Promise.resolve(empezar).catch(conError('sinc'));
 
-  return () => {
-    fin.abort();
-    clearTimeout(porCambio);
-    clearTimeout(porError);
-    sinc?.cerrar();
-  };
+  return () => fin.abort();
 }
 
 const REINTENTAR = 'cancionero:reintentar';
@@ -127,9 +170,9 @@ export function preparar(): Promise<typeof import('./firebase')> {
         if (u) {
           const correo = u.email ?? '';
           dejarGuardado('cuenta', { correo });
-          poner({ sesion: 'adentro', correo, caida: false, sinc: { fase: 'conectando', pendientes: 0, rechazadas: 0 } });
+          poner({ sesion: 'adentro', correo, caida: false, sinc: { fase: 'conectando', pendientes: 0, rechazadas: 0 }, listas: null });
           parar = sincronizar(firebase, u.uid);
-        } else poner({ sesion: 'afuera', caida: recordada() !== null, sinc: null });
+        } else poner({ sesion: 'afuera', caida: recordada() !== null, sinc: null, listas: null });
       });
       return firebase;
     },
