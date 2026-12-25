@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { enlaceDeBusqueda, limpiarDominio, pideVersionPC, ponerSitiosAlDia, SITIOS_INICIALES, soloParaVer, temaInicial, type Ajustes } from '../src/datos/ajustes';
-import { buscar } from '../src/datos/buscar';
+import { buscar, prepararBuscador } from '../src/datos/buscar';
 import { dejarEnBandeja, sacarDeBandeja } from '../src/datos/db';
 import * as repo from '../src/datos/repositorio';
 import {
@@ -118,6 +118,30 @@ describe('buscar', () => {
   });
 
   it('lo que no está, no aparece', () => expect(buscar(repo.verTodas(), 'xilofón')).toEqual([]));
+});
+
+describe('el buscador se pone al día', () => {
+  const a = armar('Farol prestado', '[Lam]una vereda ajena', { id: 'aa' });
+  const b = armar('Mate lavado', '[DO]una cocina vacía', { id: 'bb' });
+  const ids = (l: Cancion[], t: string) => buscar(l, t).map((c) => c.id);
+
+  it('con lo que se corrige, se agrega o se borra', () => {
+    expect(ids([a, b], 'farol')).toEqual(['aa']);
+    const corregida = { ...a, titulo: 'Zaguán prestado', cuerpo: '[Lam]una esquina ajena' };
+    expect(ids([corregida, b], 'farol')).toEqual([]);
+    expect(ids([corregida, b], 'vereda')).toEqual([]);
+    expect(ids([corregida, b], 'esquina')).toEqual(['aa']);
+    expect(ids([{ ...corregida, borrada: 5 }, b], 'zaguan')).toEqual([]);
+    expect(ids([corregida, b], 'zaguan')).toEqual(['aa']);
+    expect(ids([b], 'zaguan')).toEqual([]);
+  });
+  it('se puede preparar de a ratos', () => {
+    const muchas = Array.from({ length: 5 }, (_, i) => armar(`Rato ${i}`, 'letra', { id: `rato${i}` }));
+    let vueltas = 0;
+    for (let lugar = 2; !prepararBuscador(muchas, () => lugar-- > 0); lugar = 2) vueltas++;
+    expect(vueltas).toBe(2);
+    expect(ids(muchas, 'rato 4')[0]).toBe('rato4');
+  });
 });
 
 describe('respaldo', () => {

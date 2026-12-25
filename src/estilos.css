@@ -169,6 +169,11 @@ select:focus-visible {
   white-space: nowrap;
 }
 
+.boton.astro {
+  flex: none;
+  padding: 0;
+}
+
 .buscador {
   position: relative;
 }
@@ -678,7 +683,7 @@ textarea.pegar {
 }
 
 .zona-pegar summary {
-  padding: 8px 0;
+  padding: 12px 0;
   color: var(--suave);
   cursor: pointer;
 }

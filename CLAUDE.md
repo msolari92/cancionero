@@ -41,6 +41,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Qué deja copiar cada sitio (visto en diciembre de 2026): Cifra Club y Ultimate Guitar, sí. Songsterr dibuja la tablatura: lleva la etiqueta "solo ver". LaCuerda no deja seleccionar en su versión para celulares, pero sí en la de computadoras: la persona la pide con la opción "Sitio para computadoras" de Chrome, y la app lo explica la primera vez. La persona necesita usar LaCuerda.
 - Al copiar, conviene mantener apretado sobre el título: Cifra Club frena el menú encima de la letra.
 - Mostrar también recientes y favoritas.
+- El buscador (`buscar.ts`) se prepara en los ratos libres y actualiza solo la canción que cambió, para que responda desde la primera letra.
 
 ## Traer una canción
 
@@ -79,12 +80,12 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 
 - Prioridad máxima: que entre la mayor cantidad de letra posible. Barras que se ocultan, márgenes mínimos, interlineado compacto.
 - Columnas automáticas: 1 en celular vertical, 2 o más en tablet u horizontal.
-- "Ajustar a pantalla" busca la combinación de columnas y tamaño que muestre toda la canción, con un mínimo legible configurable (inicial: 13 en celular, 14 en tablet; la pantalla se usa cerca). Si no entra: una columna y scroll.
+- "Ajustar a pantalla" busca la combinación de columnas y tamaño que muestre toda la canción, con un mínimo legible configurable (inicial: 13 en celular, 14 en tablet; la pantalla se usa cerca). Si no entra: una columna y scroll. Una columna más solo se usa si agranda la letra (8 % o más), y nunca queda una columna vacía.
 - Agrandar o achicar con dos dedos. El ajuste se recuerda por canción y por dispositivo.
 - Opción para resumir estribillos repetidos, apagada al principio: en Ajustes para todas y en la barra para cada canción (se recuerda por dispositivo). Solo se resume una parte de dos versos o más con la misma letra que una anterior y sin acordes o con los mismos; queda un renglón "↻ Estribillo" con el comienzo.
 - Un acorde nunca se separa de su sílaba, tampoco al cortar una línea.
 - Tablaturas de 6 cuerdas en letra monoespaciada, sin cortes malos y plegables.
-- Dos temas elegidos por la persona: de día, "Vinilo" (blanco con acordes rojos), y de noche, "Noche de campo" (azul profundo con acordes celestes). **Arranca de día**; en Ajustes se pasa a la noche y se recuerda en cada dispositivo. Los colores están solo al principio de `estilos.css`. Acordes bien contrastados. Botones grandes. La pantalla no se apaga.
+- Dos temas elegidos por la persona: de día, "Vinilo" (blanco con acordes rojos), y de noche, "Noche de campo" (azul profundo con acordes celestes). **Arranca de día**; se pasa a la noche con la luna del inicio, o en Ajustes, y se recuerda en cada dispositivo. Los colores están solo al principio de `estilos.css`. Acordes bien contrastados. Botones grandes. La pantalla no se apaga.
 
 ## Mientras toco (etapas 4 y 5)
 

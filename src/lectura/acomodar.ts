@@ -30,6 +30,10 @@ const COMODO = 15;
 /** Si hay que usar scroll, letra cómoda pero no enorme: cuanto más se vea sin mover, mejor. */
 const MAXIMO_CON_SCROLL = 16;
 const TAB_MINIMA = 9;
+/** Hasta dónde se achica la letra para no partir una estrofa entre dos columnas. */
+const ACHICAR_HASTA = 0.88;
+/** Una columna más tiene que agrandar la letra al menos esto. Si no, puede quedar vacía sin que se gane nada. */
+const VALE_OTRA_COLUMNA = 1.08;
 
 export const tablaturas = new WeakMap<HTMLElement, LineaDeTab[]>();
 
@@ -137,10 +141,12 @@ export function acomodar(hoja: HTMLElement, p: Pedido): Resultado {
     return { tam: p.tam, columnas: 1, entra: false };
   }
 
-  let mejor: Resultado | null = null;
+  /** De menos a más columnas, cada una con la letra más grande que la anterior. */
+  const opciones: Resultado[] = [];
   for (let n = 1; n <= maxColumnas; n++) {
     const tope = Math.min(MAXIMO, Math.max(Math.max(COMODO, p.minimo), sinCortar(n)));
-    let bajo: number = mejor ? mejor.tam + 0.5 : p.minimo;
+    const anterior = opciones.at(-1);
+    let bajo: number = anterior ? anterior.tam * VALE_OTRA_COLUMNA : p.minimo;
     if (bajo > tope || !entra(n, bajo)) continue;
     let alto = tope;
     while (alto - bajo > 0.25) {
@@ -149,14 +155,29 @@ export function acomodar(hoja: HTMLElement, p: Pedido): Resultado {
       else alto = medio;
     }
     // Los tamaños enteros se dibujan más parejos
-    mejor = { tam: bajo >= 18 ? Math.floor(bajo) : Math.floor(bajo * 4) / 4, columnas: n, entra: true };
+    opciones.push({ tam: bajo >= 18 ? Math.floor(bajo) : Math.floor(bajo * 4) / 4, columnas: n, entra: true });
   }
+  const mejor = opciones.at(-1);
   if (mejor) {
     // Si achicando apenas se puede, que ninguna estrofa quede partida entre dos columnas
-    if (mejor.columnas > 1) {
+    const piso = Math.max(p.minimo, mejor.tam * ACHICAR_HASTA);
+    /** Sin partir estrofas, la primera puede irse entera a la segunda columna, o entrar todo en una menos. */
+    const usaTodas = (columnas: number) => {
+      const partes = [...hoja.querySelectorAll('.estrofa')].flatMap((e) => [...e.getClientRects()]);
+      const enQue = (caja?: DOMRect) => (caja ? Math.floor((caja.left - hoja.getBoundingClientRect().left) / (p.ancho / columnas)) : 0);
+      return enQue(partes[0]) === 0 && enQue(partes.at(-1)) === columnas - 1;
+    };
+    for (let i = opciones.length - 1; i >= 0 && opciones[i]!.tam >= piso; i--) {
+      const { columnas, tam: desde } = opciones[i]!;
+      if (columnas === 1) {
+        aplicar(1, desde, false);
+        return opciones[i]!;
+      }
       hoja.classList.add('juntas');
-      for (let tam = mejor.tam; tam >= Math.max(p.minimo, mejor.tam * 0.88); tam -= 0.5) {
-        if (entra(mejor.columnas, tam)) return { ...mejor, tam };
+      // Más chica que con menos columnas no tiene sentido: sobraría una columna
+      const hasta = Math.max(piso, (opciones[i - 1]?.tam ?? 0) + 0.5);
+      for (let tam = desde; tam >= hasta; tam -= 0.5) {
+        if (entra(columnas, tam) && usaTodas(columnas)) return { tam, columnas, entra: true };
       }
       hoja.classList.remove('juntas');
     }

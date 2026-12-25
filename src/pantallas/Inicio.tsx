@@ -1,10 +1,10 @@
 /** Pantalla inicial: buscar, salir a los sitios y "Pegar y tocar". */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  dejarGuardado, enlaceDeBusqueda, guardarPendiente, leerGuardado, pideVersionPC, soloParaVer, useAjustes, verPendiente, type Sitio,
+  cambiarAjustes, dejarGuardado, enlaceDeBusqueda, guardarPendiente, leerGuardado, pideVersionPC, soloParaVer, useAjustes, verPendiente, type Sitio,
 } from '../datos/ajustes';
 import { bajarRespaldo, convieneRespaldar, dejarParaDespues } from '../datos/bajarRespaldo';
-import { buscar } from '../datos/buscar';
+import { buscar, prepararBuscador } from '../datos/buscar';
 import { idDeHoy, nombreDeLista, temasDe } from '../datos/listas';
 import { verMapa } from '../datos/repositorio';
 import { mirarPortapapeles } from '../datos/traer';
@@ -72,12 +72,33 @@ function RecordarRespaldo() {
   );
 }
 
+/** A qué se pasa al tocarlo: la luna si es de día, el sol si es de noche. */
+function Astro({ sol }: { sol: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      {sol ? (
+        <>
+          <circle cx="12" cy="12" r="4.6" fill="currentColor" />
+          <path
+            d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.8 4.8l2.1 2.1M17.1 17.1l2.1 2.1M4.8 19.2l2.1-2.1M17.1 6.9l2.1-2.1"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+        </>
+      ) : (
+        <path d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1Z" fill="currentColor" />
+      )}
+    </svg>
+  );
+}
+
 /** Sobrevive a entrar y salir de una canción. */
 let ultimaBusqueda: string | null = null;
 
 export function Inicio() {
   const todas = useCanciones();
-  const { sitios } = useAjustes();
+  const { sitios, tema } = useAjustes();
   const errorAlGuardar = useErrorAlGuardar();
   const [texto, setTexto] = useState(() => ultimaBusqueda ?? verPendiente());
   const [pendiente, setPendiente] = useState(verPendiente);
@@ -107,6 +128,18 @@ export function Inicio() {
       document.removeEventListener('visibilitychange', revisar);
     };
   }, []);
+
+  // En los ratos libres, así la primera letra que se escribe ya responde al instante
+  useEffect(() => {
+    let turno = 0;
+    const seguir = () => {
+      turno = requestIdleCallback((rato) => {
+        if (!prepararBuscador(todas, () => rato.timeRemaining() > 2)) seguir();
+      });
+    };
+    seguir();
+    return () => cancelIdleCallback(turno);
+  }, [todas]);
 
   const resultados = useMemo(() => conPreferidas(buscar(todas, texto), todas), [todas, texto]);
   const vivas = useMemo(() => conPreferidas(todas.filter((c) => c.borrada === null), todas), [todas]);
@@ -150,6 +183,14 @@ export function Inicio() {
         <AvisoDeNube />
         <button className="boton solo-ancho" onClick={() => ir('/tanda')}>
           Cargar varias
+        </button>
+        <button
+          className="boton astro"
+          aria-label={tema === 'claro' ? 'Pasar a modo noche' : 'Pasar a modo día'}
+          title={tema === 'claro' ? 'Modo noche' : 'Modo día'}
+          onClick={() => cambiarAjustes({ tema: tema === 'claro' ? 'oscuro' : 'claro' })}
+        >
+          <Astro sol={tema === 'oscuro'} />
         </button>
         <button className="boton" onClick={() => ir('/listas')}>
           Listas
