@@ -12,7 +12,10 @@ export interface Sitio {
 
 export interface Ajustes {
   formato: FormatoAcordes;
+  /** 'claro' es de día y 'oscuro', de noche. */
   tema: 'oscuro' | 'claro';
+  /** Si el tema se eligió a mano. Antes se guardaba el oscuro sin que nadie lo hubiera elegido. */
+  temaElegido?: boolean;
   /** Tamaño más chico que puede elegir "Ajustar a pantalla". */
   letraMinima: number;
   sitios: Sitio[];
@@ -76,17 +79,21 @@ export function dejarGuardado(clave: string, valor: unknown): void {
   }
 }
 
+/** De día, salvo que se haya elegido otra cosa. Lo mismo hace `index.html` antes de que cargue la app. */
+export const temaInicial = (guardados: Partial<Ajustes>): Ajustes['tema'] =>
+  guardados.temaElegido && guardados.tema === 'oscuro' ? 'oscuro' : 'claro';
+
 function ajustesIniciales(): Ajustes {
   const esTablet = typeof screen !== 'undefined' && Math.min(screen.width, screen.height) >= 600;
   const porDefecto: Ajustes = {
     formato: FORMATO_INICIAL,
-    tema: 'oscuro',
+    tema: 'claro',
     letraMinima: esTablet ? 14 : 13,
     sitios: SITIOS_INICIALES,
     resumir: false,
   };
   const guardados = leerGuardado<Partial<Ajustes>>('ajustes', {});
-  return { ...porDefecto, ...guardados, sitios: ponerSitiosAlDia(guardados.sitios) };
+  return { ...porDefecto, ...guardados, tema: temaInicial(guardados), sitios: ponerSitiosAlDia(guardados.sitios) };
 }
 
 let ajustes: Ajustes | null = null;
@@ -98,7 +105,7 @@ export function verAjustes(): Ajustes {
 }
 
 export function cambiarAjustes(cambios: Partial<Ajustes>): void {
-  ajustes = { ...verAjustes(), ...cambios };
+  ajustes = { ...verAjustes(), ...cambios, ...(cambios.tema && { temaElegido: true }) };
   dejarGuardado('ajustes', ajustes);
   oyentes.forEach((f) => f());
 }

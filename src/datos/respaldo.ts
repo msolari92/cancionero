@@ -108,7 +108,7 @@ function sanearAjustes(v: unknown): AjustesGuardados | null {
       cifrado: formato.cifrado === 'americano' ? 'americano' : 'latino',
       alteraciones: formato.alteraciones === 'bemoles' ? 'bemoles' : 'sostenidos',
     },
-    tema: o.tema === 'claro' ? 'claro' : 'oscuro',
+    tema: o.tema === 'oscuro' ? 'oscuro' : 'claro',
     sitios: ponerSitiosAlDia(sitios.length ? sitios : undefined),
     resumir: o.resumir === true,
   };

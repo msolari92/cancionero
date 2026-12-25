@@ -1,31 +1,33 @@
+/* De noche: "Noche de campo" */
 :root {
-  --fondo: #0c0c0e;
-  --panel: #1a1a1e;
-  --borde: #34343b;
-  --texto: #f2efe9;
-  --suave: #a8a39a;
-  --acorde: #ffc233;
-  --propuesto: #7fd0ff;
-  --fuerte: #ffc233;
-  --sobre-fuerte: #1a1200;
-  --peligro: #ff8a7a;
+  --fondo: #0b1424;
+  --panel: #16233a;
+  --borde: #2f4163;
+  --texto: #eaf1fb;
+  --suave: #9fb0cb;
+  --acorde: #7ddcf5;
+  --propuesto: #f5c98a;
+  --fuerte: #7ddcf5;
+  --sobre-fuerte: #03202b;
+  --peligro: #ff9a90;
   --toque: 48px;
   color-scheme: dark;
   font-family: system-ui, Roboto, 'Segoe UI', sans-serif;
   -webkit-text-size-adjust: 100%;
 }
 
+/* De día, como arranca la app: "Vinilo" */
 :root[data-tema='claro'] {
   --fondo: #ffffff;
-  --panel: #f1efec;
-  --borde: #cdc8c0;
-  --texto: #16130e;
-  --suave: #625c52;
-  --acorde: #a82a00;
-  --propuesto: #00589c;
-  --fuerte: #a82a00;
+  --panel: #f0f0f0;
+  --borde: #c8c8c8;
+  --texto: #111111;
+  --suave: #5a5a5a;
+  --acorde: #b8140a;
+  --propuesto: #0a58a0;
+  --fuerte: #b8140a;
   --sobre-fuerte: #ffffff;
-  --peligro: #a3140a;
+  --peligro: #8a4b00;
   color-scheme: light;
 }
 

@@ -76,7 +76,7 @@ export function Ajustes() {
 
       <section>
         <h2>Pantalla</h2>
-        <Elegir valor={a.tema} opciones={[['oscuro', 'Oscuro'], ['claro', 'Claro']]} alElegir={(tema) => cambiarAjustes({ tema })} />
+        <Elegir valor={a.tema} opciones={[['claro', 'Día'], ['oscuro', 'Noche']]} alElegir={(tema) => cambiarAjustes({ tema })} />
         <div className="numero">
           <span>Letra más chica para “Ajustar”</span>
           <button className="boton" aria-label="Más chica" disabled={a.letraMinima <= 9} onClick={() => cambiarAjustes({ letraMinima: a.letraMinima - 1 })}>
@@ -327,6 +327,7 @@ export function useTema(): void {
   const { tema } = useAjustes();
   useEffect(() => {
     document.documentElement.dataset.tema = tema;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tema === 'oscuro' ? '#0c0c0e' : '#ffffff');
+    const fondo = getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fondo);
   }, [tema]);
 }

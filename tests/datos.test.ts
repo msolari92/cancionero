@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { enlaceDeBusqueda, limpiarDominio, pideVersionPC, ponerSitiosAlDia, SITIOS_INICIALES, soloParaVer, type Ajustes } from '../src/datos/ajustes';
+import { enlaceDeBusqueda, limpiarDominio, pideVersionPC, ponerSitiosAlDia, SITIOS_INICIALES, soloParaVer, temaInicial, type Ajustes } from '../src/datos/ajustes';
 import { buscar } from '../src/datos/buscar';
 import { dejarEnBandeja, sacarDeBandeja } from '../src/datos/db';
 import * as repo from '../src/datos/repositorio';
@@ -218,6 +218,17 @@ describe('respaldo', () => {
 
   it('nombre del archivo', () => {
     expect(nombreDeArchivo(new Date(2027, 0, 5))).toBe('cancionero-respaldo-2027-01-05.json');
+  });
+});
+
+describe('de día o de noche', () => {
+  it('arranca de día, también si había quedado guardado el oscuro de antes', () => {
+    expect(temaInicial({})).toBe('claro');
+    expect(temaInicial({ tema: 'oscuro' })).toBe('claro');
+  });
+  it('respeta lo que se eligió a mano', () => {
+    expect(temaInicial({ tema: 'oscuro', temaElegido: true })).toBe('oscuro');
+    expect(temaInicial({ tema: 'claro', temaElegido: true })).toBe('claro');
   });
 });
 

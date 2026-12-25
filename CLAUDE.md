@@ -60,7 +60,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 ## Acordes en toda la letra (etapa 3)
 
 - Si una estrofa o estribillo no tiene acordes y otra sección similar sí, proponer copiarlos verso por verso. En el camino rápido, mostrarlos ya puestos con un estilo distinto y poder ocultarlos con un toque.
-- Ya hecho: los propuestos se calculan al abrir la canción y **nunca se guardan en la letra**; se ven en celeste y subrayados. Se ocultan desde el encabezado o la barra, y se recuerda por canción y por dispositivo. En "Editar" se pueden sumar a la letra para corregirlos.
+- Ya hecho: los propuestos se calculan al abrir la canción y **nunca se guardan en la letra**; se ven en otro color (azul de día, arena de noche) y subrayados. Se ocultan desde el encabezado o la barra, y se recuerda por canción y por dispositivo. En "Editar" se pueden sumar a la letra para corregirlos.
 - Cómo se elige la parte parecida: primero el mismo texto, después el mismo nombre de sección, después el largo en sílabas. Un puente o un estribillo con nombre no toma acordes de una estrofa.
 - Si la letra de una parte sin acordes ya apareció con acordes, aunque esté cortada en otros renglones o con una palabra cambiada, cada acorde va a la misma palabra. Los versos nuevos entre dos conocidos toman los del verso que estaba en su lugar; si ahí se cantaba sin acordes, quedan sin acordes. Solo cuenta si coincide buena parte de la letra: "creo en el" se repite en cualquier canción.
 - Pantalla "Acordes" (desde la lectura o desde Editar): tocar una sílaba pone o cambia su acorde; ◀ ▶ lo mueven de sílaba libre en sílaba libre; Borrar y Deshacer. Cada cambio se guarda solo y reescribe únicamente ese renglón. Al corregir una parte con propuestos, los de esa parte pasan a la letra: lo que se ve es lo que se guarda.
@@ -84,7 +84,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Opción para resumir estribillos repetidos, apagada al principio: en Ajustes para todas y en la barra para cada canción (se recuerda por dispositivo). Solo se resume una parte de dos versos o más con la misma letra que una anterior y sin acordes o con los mismos; queda un renglón "↻ Estribillo" con el comienzo.
 - Un acorde nunca se separa de su sílaba, tampoco al cortar una línea.
 - Tablaturas de 6 cuerdas en letra monoespaciada, sin cortes malos y plegables.
-- Tema oscuro por defecto y tema claro. Acordes bien contrastados. Botones grandes. La pantalla no se apaga.
+- Dos temas elegidos por la persona: de día, "Vinilo" (blanco con acordes rojos), y de noche, "Noche de campo" (azul profundo con acordes celestes). **Arranca de día**; en Ajustes se pasa a la noche y se recuerda en cada dispositivo. Los colores están solo al principio de `estilos.css`. Acordes bien contrastados. Botones grandes. La pantalla no se apaga.
 
 ## Mientras toco (etapas 4 y 5)
 

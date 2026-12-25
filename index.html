@@ -1,14 +1,21 @@
 <!doctype html>
-<html lang="es-AR" data-tema="oscuro">
+<html lang="es-AR" data-tema="claro">
   <head>
     <meta charset="utf-8" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#0c0c0e" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="robots" content="noindex" />
     <title>Cancionero</title>
+    <script>
+      // Antes de dibujar nada, para que de noche no aparezca un destello blanco. Igual que temaInicial()
+      try {
+        const a = JSON.parse(localStorage.getItem('cancionero.ajustes') || '{}');
+        if (a.temaElegido && a.tema === 'oscuro') document.documentElement.dataset.tema = 'oscuro';
+      } catch {}
+    </script>
     <link rel="icon" type="image/png" href="/icono-192.png" />
   </head>
   <body>
