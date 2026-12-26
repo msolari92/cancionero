@@ -116,7 +116,7 @@ export function Todas() {
         ))}
       </div>
       {lista.map((c) => (
-        <Fila key={c.id} cancion={c} todas={todas} />
+        <Fila key={c.id} cancion={c} todas={todas} conTacho />
       ))}
       {!lista.length && <p className="vacio">{orden === 'revisar' ? 'No queda nada para revisar.' : 'Todavía no hay canciones.'}</p>}
     </Pagina>

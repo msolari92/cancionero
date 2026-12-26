@@ -1,13 +1,13 @@
 /** Carga en tanda, pensada para la PC: pegar una canción atrás de otra sin salir de la pantalla. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { avisar } from '../avisos';
 import { dejarGuardado, enlaceDeBusqueda, leerGuardado, useAjustes } from '../datos/ajustes';
 import { cualTachar } from '../datos/pendientes';
-import { borrar, type Guardada } from '../datos/repositorio';
+import type { Guardada } from '../datos/repositorio';
 import { traerTexto, type Traida } from '../datos/traer';
 import { useCanciones } from '../datos/useCanciones';
 import { ir } from '../ruta';
 import { Pagina } from './Simples';
+import { mandarALaPapelera } from './Tacho';
 
 type Problema = Exclude<Traida, { tipo: 'lista' }>;
 /** Lo pegado en esta visita. Sobrevive a entrar a corregir una y volver. */
@@ -157,10 +157,7 @@ export function Tanda() {
                 <button
                   className="boton chiquito"
                   aria-label={`Quitar ${c.titulo}`}
-                  onClick={() => {
-                    void borrar(c.id);
-                    avisar(`“${c.titulo}” fue a la papelera`);
-                  }}
+                  onClick={() => mandarALaPapelera(c)}
                 >
                   ✕
                 </button>

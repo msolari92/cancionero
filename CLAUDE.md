@@ -114,6 +114,7 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 - Solo la cuenta de la dueña o dueño puede leer y escribir. Nadie más puede registrarse. Probar las reglas antes de publicar.
 - Se sincronizan canciones, versiones, tono, cejilla, velocidad, listas y favoritas. Tamaño de letra y columnas son de cada dispositivo.
 - Guardar primero en el dispositivo y sincronizar después, sin hacer esperar. Aviso discreto si algo quedó sin sincronizar. Borrar manda a una papelera recuperable.
+- Una canción se borra con el tacho: arriba en la lectura, en cada renglón de "Ver todas" y al final de "Editar". No pregunta antes: ofrece "Deshacer" (`Tacho.tsx`). En el inicio no está, porque ahí se toca apurado.
 - Edición de la misma canción en dos dispositivos sin conexión: conservar las dos versiones.
 - Cómo funciona: cada canción guarda su `rev` y cómo estaba la última vez que coincidió con la nube (`base`). Lo que difiere de la base está pendiente. La nube (y las reglas) solo aceptan un cambio hecho sobre el último `rev`; si otro dispositivo se adelantó, se combina campo por campo y, si los dos tocaron la letra, quedan las dos versiones. La persistencia local es la nuestra (IndexedDB), no la de Firestore, que se quedaría con el último cambio y pisaría el otro.
 - "Borrar para siempre" deja en la nube una ficha vacía marcada como eliminada, para avisar a los demás dispositivos. La última vez que se tocó una canción no se sincroniza.

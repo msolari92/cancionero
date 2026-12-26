@@ -1183,6 +1183,12 @@ pre.tab {
   flex: 1 0 100%;
 }
 
+.barra .icono {
+  flex: none;
+  min-width: 48px;
+  padding: 0;
+}
+
 .estrella {
   font-size: 1.5rem;
 }
@@ -1203,6 +1209,33 @@ pre.tab {
 .barra-titulo span {
   color: var(--suave);
   font-size: 0.9rem;
+}
+
+/* En el celular parado, el lugar es para el título, que puede ocupar dos renglones */
+@media (max-width: 599px) {
+  .si-hay-lugar {
+    display: none;
+  }
+
+  .barra.arriba .boton:first-child {
+    min-width: 48px;
+    padding: 0;
+    font-size: 1.7rem;
+  }
+
+  .barra.arriba .boton:not(:first-child, .icono) {
+    padding: 0 11px;
+  }
+
+  .barra-titulo strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 0.95rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1488,9 +1521,27 @@ pre.tab {
   cursor: grabbing;
 }
 
+.fila.con-tacho {
+  gap: 4px;
+  padding: 0 0 0 4px;
+}
+
+.tacho {
+  display: grid;
+  flex: none;
+  width: 52px;
+  min-height: 58px;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--suave);
+  cursor: pointer;
+}
+
 .fila-abrir {
   display: flex;
   flex: 1;
+  gap: 10px;
   min-width: 0;
   min-height: 58px;
   align-items: center;
@@ -1502,6 +1553,7 @@ pre.tab {
 }
 
 .agarre:focus-visible,
+.tacho:focus-visible,
 .fila-abrir:focus-visible {
   outline: 3px solid var(--fuerte);
   outline-offset: -3px;

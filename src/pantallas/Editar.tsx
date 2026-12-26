@@ -5,13 +5,14 @@ import { convertirAcorde } from '../acordes/formatearAcorde';
 import { convertirCuerpo, escribirCuerpo, leerCuerpo } from '../cancion/cuerpo';
 import { proponerAcordes } from '../cancion/proponer';
 import { useAjustes } from '../datos/ajustes';
-import { borrar, cambiar, restaurar } from '../datos/repositorio';
+import { cambiar } from '../datos/repositorio';
 import type { Cancion } from '../datos/tipos';
 import { useCancion } from '../datos/useCanciones';
 import { importar, leerEditado, type Descartado } from '../importar/importar';
 import { ir, volver } from '../ruta';
 import { Rasgueo } from './Rasgueo';
 import { Pagina } from './Simples';
+import { mandarALaPapelera } from './Tacho';
 
 const MOTIVOS: Record<Cancion['revisar'][number], string> = {
   titulo: 'el título',
@@ -213,9 +214,8 @@ function Formulario({ cancion }: { cancion: Cancion }) {
           type="button"
           className="boton peligro"
           onClick={() => {
-            void borrar(cancion.id);
             ir('/', true);
-            avisar(`“${cancion.titulo}” fue a la papelera`, { nombre: 'Deshacer', hacer: () => void restaurar(cancion.id) });
+            mandarALaPapelera(cancion);
           }}
         >
           Mandar a la papelera

@@ -10,6 +10,7 @@ import { alternarFavorita, cambiar, dejarDePreferir, marcarTocada, preferir, ver
 import { corrimiento } from '../datos/tipos';
 import { useCancion, useCanciones, useLista } from '../datos/useCanciones';
 import { preferidaDe, versionesDe } from '../datos/versiones';
+import { mandarALaPapelera, Tacho } from '../pantallas/Tacho';
 import { ir, volver } from '../ruta';
 import { acomodar } from './acomodar';
 import { Diagrama } from './Diagrama';
@@ -378,8 +379,8 @@ export function Lectura({ id, idLista }: { id: string; idLista: string }) {
       {barras && (
         <>
           <header className="barra arriba">
-            <button className="boton" onClick={volver}>
-              ‹ Volver
+            <button className="boton" aria-label="Volver" onClick={volver}>
+              ‹<span className="si-hay-lugar">&nbsp;Volver</span>
             </button>
             <div className="barra-titulo">
               <strong>{cancion.titulo}</strong>
@@ -390,6 +391,16 @@ export function Lectura({ id, idLista }: { id: string; idLista: string }) {
             </button>
             <button className="boton" onClick={() => ir(`/editar/${id}`)}>
               {cancion.revisar.length ? 'Revisar' : 'Editar'}
+            </button>
+            <button
+              className="boton icono"
+              aria-label="Borrar esta canción"
+              onClick={() => {
+                volver();
+                mandarALaPapelera(cancion);
+              }}
+            >
+              <Tacho />
             </button>
           </header>
           <footer className="barra abajo">
