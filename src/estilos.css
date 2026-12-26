@@ -402,6 +402,27 @@ select:focus-visible {
   padding-left: 1.2em;
 }
 
+.cartel .nombres {
+  display: grid;
+  gap: 10px;
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.nombres span {
+  display: block;
+  color: var(--suave);
+  font-size: 0.9rem;
+  text-decoration: line-through;
+}
+
+.nombres em {
+  color: var(--suave);
+}
+
 .chico {
   color: var(--suave);
   font-size: 0.92rem;

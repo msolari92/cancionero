@@ -45,7 +45,8 @@ Este archivo guarda las reglas acordadas. Si algo del código lo contradice, man
 
 ## Traer una canción
 
-- **Camino rápido:** copiar en el sitio, volver y tocar "Pegar y tocar". Abre directo en lectura, sin formularios, y se guarda sola. Título y artista se deducen del texto o de lo buscado. Lo dudoso se marca "para revisar".
+- **Camino rápido:** copiar en el sitio, volver y tocar "Pegar y tocar". Abre directo en lectura, sin formularios, y se guarda sola. Título y artista se deducen del texto o de lo buscado, que puede ser el tema, el artista o "Tema - Artista". Lo dudoso se marca "para revisar".
+- Si quedaron guardadas canciones con el artista adentro del título, "Ver todas" muestra cómo se corrigen y lo hace con un toque (`nombres.ts`). No se hace solo al abrir: si otro dispositivo ya lo corrigió a mano, quedarían dos versiones.
 - Si el navegador no deja leer el portapapeles: cuadro grande para pegar a mano.
 - **Camino más corto:** Compartir → Cancionero. `share_target` con POST atendido por el service worker (el texto es largo y GitHub Pages no procesa POST).
 - Al volver después de un botón de búsqueda: recordar qué tema se buscaba y, si el navegador lo permite, detectar lo copiado y ofrecer "Tocar lo que copiaste".

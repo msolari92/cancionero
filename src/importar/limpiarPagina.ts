@@ -42,7 +42,8 @@ const MENU = new Set(
     'tamano de letra|tamano|siguiente|anterior|metronomo|afinador|video|videos|simplificar|simplificada|me gusta|ayuda|' +
     'contacto|herramientas|opciones|ver mas|ver menos|ver todo|ver todos|generos|academia|foro|noticias|entrar|principal|' +
     'version|versiones|dificultad|restaurar|sostenidos|bemoles|aa|chords|lyrics|guitar|bass|drums|print|share|save|search|' +
-    'songs|artists|font size|chordify|listen|pdf|transpose|add to favorites|repertorio|agregar al repertorio|anadir a favoritos|agregar a favoritos'
+    'songs|artists|font size|chordify|listen|pdf|transpose|add to favorites|repertorio|agregar al repertorio|anadir a favoritos|agregar a favoritos|' +
+    'versiones del artista|historial|versiones del artista historial|mostrar ocultar menu|desfile automatico|diagramas de acordes|cambio de tono|cifrado ingles latino|formato del texto'
   ).split('|'),
 );
 

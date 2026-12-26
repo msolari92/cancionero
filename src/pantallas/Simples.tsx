@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { avisar } from '../avisos';
 import { sacarDeBandeja } from '../datos/db';
+import { arreglarNombres, nombresParaArreglar, volverAlNombreAnterior } from '../datos/nombres';
 import { borrarListasParaSiempre, nombreDeLista, restaurarLista } from '../datos/listas';
 import { borrarParaSiempre, restaurar } from '../datos/repositorio';
 import { useCanciones, useListas } from '../datos/useCanciones';
@@ -91,6 +92,39 @@ const ORDENES = {
   revisar: 'Para revisar',
 } as const;
 
+/** Aparece solo si hay algo para arreglar, y muestra cómo va a quedar antes de tocar nada. */
+function NombresMezclados() {
+  const todas = useCanciones();
+  const arreglos = useMemo(() => nombresParaArreglar(todas), [todas]);
+  if (!arreglos.length) return null;
+  return (
+    <section className="cartel">
+      <p>{arreglos.length === 1 ? 'A esta canción le puedo corregir el nombre:' : `A estas ${arreglos.length} canciones les puedo corregir el nombre:`}</p>
+      <ul className="nombres">
+        {arreglos.map(({ cancion, nuevo }) => (
+          <li key={cancion.id}>
+            <span>{cancion.titulo}</span>
+            <strong>{nuevo.titulo}</strong> · {nuevo.artista}
+            {nuevo.revisar.includes('titulo') && <em> (revisá el título)</em>}
+          </li>
+        ))}
+      </ul>
+      <button
+        className="boton principal"
+        onClick={() => {
+          void arreglarNombres(arreglos);
+          avisar(arreglos.length === 1 ? 'Nombre corregido' : `${arreglos.length} nombres corregidos`, {
+            nombre: 'Deshacer',
+            hacer: () => void volverAlNombreAnterior(arreglos),
+          }, 10);
+        }}
+      >
+        Corregir {arreglos.length === 1 ? 'el nombre' : 'los nombres'}
+      </button>
+    </section>
+  );
+}
+
 export function Todas() {
   const todas = useCanciones();
   const [orden, setOrden] = useState<keyof typeof ORDENES>('titulo');
@@ -115,6 +149,7 @@ export function Todas() {
           </button>
         ))}
       </div>
+      <NombresMezclados />
       {lista.map((c) => (
         <Fila key={c.id} cancion={c} todas={todas} conTacho />
       ))}

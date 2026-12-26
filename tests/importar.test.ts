@@ -183,6 +183,24 @@ describe('título y artista', () => {
     expect(traer(arriba + cuerpo, pistas)).toMatchObject({ titulo, artista });
   });
 
+  const sinRenglones = LACUERDA_PC.replace('\nPatio de tiza\nTrío Ficticio\n', '\n');
+  const desdeElArtista = LACUERDA_PC.slice(LACUERDA_PC.indexOf('\nTrío Ficticio\n8.08'));
+  it.each<[string, string, Pistas, string, string]>([
+    ['se buscó al artista y no al tema, en LaCuerda', LACUERDA_PC, { busqueda: 'trio ficticio' }, 'Patio de tiza', 'Trío Ficticio'],
+    ['se buscó al artista y no al tema, en Cifra Club', CIFRA_PC, { busqueda: 'trio ficticio' }, 'Patio de tiza', 'Trío Ficticio'],
+    ['se buscó a un artista del cancionero', `Luna de cartón - Los Inventados\n\n${LUNA}`, { busqueda: 'los inventados', artistasConocidos: ['Los Inventados'] }, 'Luna de cartón', 'Los Inventados'],
+    ['LaCuerda: "Artista: Tema" con los botones pegados', sinRenglones, {}, 'Patio de tiza', 'Trío Ficticio'],
+    ['LaCuerda: un tema con "por" y "de"', sinRenglones.replaceAll('Patio de tiza', 'Mate por la tarde de ayer'), {}, 'Mate por la tarde de ayer', 'Trío Ficticio'],
+    ['LaCuerda: copiado desde el título', LACUERDA_PC.slice(LACUERDA_PC.indexOf('\nPatio de tiza\nTrío')), {}, 'Patio de tiza', 'Trío Ficticio'],
+    ['LaCuerda: copiado desde el artista', desdeElArtista, { busqueda: 'trio ficticio' }, 'Tiza blanca sobre el patio, vecina mía', 'Trío Ficticio'],
+    ['un pendiente "Tema - Artista" y lo copiado sin título', LUNA, { busqueda: 'Luna de cartón - Los Inventados' }, 'Luna de cartón', 'Los Inventados'],
+    ['un pendiente al revés, con un artista del cancionero', LUNA, { busqueda: 'Los Inventados - Luna de cartón', artistasConocidos: ['Los Inventados'] }, 'Luna de cartón', 'Los Inventados'],
+    ['un pendiente y lo copiado solo con el título', `Luna de cartón\n\n${LUNA}`, { busqueda: 'Luna de cartón - Los Inventados' }, 'Luna de cartón', 'Los Inventados'],
+    ['arriba solo está el artista, que es del cancionero', `Los Inventados\n\n${LUNA}`, { artistasConocidos: ['Los Inventados'] }, 'Luna de cartón sobre el patio', 'Los Inventados'],
+  ])('%s', (_, texto, pistas, titulo, artista) => {
+    expect(traer(texto, pistas)).toMatchObject({ titulo, artista });
+  });
+
   it('marca para revisar lo que no es seguro', () => {
     expect(traer(LUNA).revisar).toEqual(expect.arrayContaining(['titulo', 'artista']));
     expect(traer(`Luna de cartón - Los Inventados\n\n${LUNA}`).revisar).toEqual([]);
